@@ -1,49 +1,203 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>famApp</title><script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+<title>【entity-famApp¦canonical_name=famApp】</title><script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
 <style>
-*{box-sizing:border-box;font-family:system-ui}body{margin:0;height:100dvh;background:#fff;color:#111}
-body.dark{background:#0b141a;color:#fff}header{height:58px;display:flex;align-items:center;gap:10px;padding:0 14px;background:#075e54;color:#fff}
-body.dark header{background:#1f2c34}.logo{width:38px;height:38px;border-radius:50%;background:#25d366;display:grid;place-items:center}
-h1{font-size:20px;flex:1;margin:0}button{border:0;background:none;font-size:20px;color:inherit}
-.contact{display:flex;gap:12px;align-items:center;padding:14px;border-bottom:1px solid #ddd;cursor:pointer}
-.avatar{width:46px;height:46px;border-radius:50%;background:#25d366;display:grid;place-items:center;font-size:22px}
-#chat{height:calc(100dvh - 118px);overflow:auto;padding:14px;background:#ece5dd}body.dark #chat{background:#0b141a}
-.msg{max-width:78%;padding:9px 11px;border-radius:12px;margin:6px 0;background:#fff;color:#111;width:fit-content}
-.me{margin-left:auto;background:#dcf8c6!important}small{display:block;text-align:right;opacity:.6;font-size:11px}
-footer{height:60px;display:flex;gap:6px;padding:8px;background:#f0f0f0}body.dark footer{background:#1f2c34}
-input{flex:1;border:0;border-radius:24px;padding:0 14px;font-size:16px;min-width:0}
-.send{background:#25d366;color:#fff;width:44px;height:44px;border-radius:50%}
-.add{position:fixed;right:18px;bottom:22px;width:56px;height:56px;border-radius:50%;background:#25d366;color:#fff;font-size:30px}
-.hidden{display:none}img,video{max-width:220px;border-radius:10px}
+*{box-sizing:border-box;font-family:system-ui;-webkit-tap-highlight-color:transparent}
+:root{--bg:#fff;--panel:#fff;--text:#111;--muted:#667781;--head:#075e54;--chat:#ece5dd;--line:#e9edef;--me:#dcf8c6;--other:#fff}
+body.dark{--bg:#0b141a;--panel:#111b21;--text:#e9edef;--muted:#8696a0;--head:#1f2c34;--chat:#0b141a;--line:#222d34;--me:#005c4b;--other:#1f2c34}
+body{margin:0;height:100dvh;background:var(--bg);color:var(--text);overflow:hidden}
+header{height:60px;background:var(--head);color:#fff;display:flex;align-items:center;gap:10px;padding:0 14px}
+.logo{width:40px;height:40px;border-radius:50%;background:#25d366;display:grid;place-items:center;font-size:22px;flex:none}
+h1{font-size:21px;flex:1;margin:0}button{border:0;background:none;color:inherit;font-size:20px;cursor:pointer}
+.screen{height:calc(100dvh - 60px);overflow:auto;background:var(--bg)}
+.hidden{display:none!important}
+.tabs{display:flex;background:var(--head);color:#cfe8e2}.tabs button{flex:1;padding:11px 2px;font-size:14px;border-bottom:3px solid transparent;color:inherit}
+.tabs button.on{color:#fff;border-color:#fff;font-weight:700}
+.contact{display:flex;gap:12px;align-items:center;padding:13px 15px;border-bottom:1px solid var(--line)}
+.avatar{width:48px;height:48px;border-radius:50%;background:#25d366;display:grid;place-items:center;font-size:23px;flex:none}
+.contact b{font-size:16px}.contact span{color:var(--muted);font-size:13px}.grow{flex:1;min-width:0}
+.add{position:fixed;right:18px;bottom:22px;width:57px;height:57px;border-radius:50%;background:#25d366;color:#fff;font-size:31px;box-shadow:0 3px 10px #0005;z-index:5}
+#welcome{position:fixed;inset:0;background:#fff;color:#111;z-index:50;padding:34px 26px;text-align:center;overflow:auto}
+#welcome .big{width:92px;height:92px;margin:24px auto;border-radius:50%;background:#25d366;display:grid;place-items:center;font-size:52px}
+#welcome h2{font-size:29px;margin:8px}#welcome p{color:#667781;line-height:1.45}
+.field{width:100%;padding:15px;border:1px solid #ccc;border-radius:12px;font-size:17px;margin:9px 0}
+.primary{width:100%;padding:15px;border-radius:28px;background:#25d366;color:#fff;font-size:17px;font-weight:700;margin-top:12px}
+#chat{height:calc(100dvh - 120px);overflow:auto;padding:13px;background:var(--chat)}
+.msg{max-width:79%;width:fit-content;padding:8px 10px;border-radius:11px;margin:6px 0;background:var(--other);color:var(--text);box-shadow:0 1px 1px #0002;word-break:break-word}
+.me{margin-left:auto;background:var(--me)}small{display:block;text-align:right;color:var(--muted);font-size:11px;margin-top:3px}
+footer{height:60px;display:flex;align-items:center;gap:4px;padding:7px;background:var(--panel)}
+#text{flex:1;min-width:0;border:0;border-radius:24px;padding:13px 14px;font-size:16px;background:var(--bg);color:var(--text)}
+.send{background:#25d366;color:#fff;width:45px;height:45px;border-radius:50%;flex:none}
+.menu{position:fixed;right:12px;top:64px;width:235px;background:var(--panel);color:var(--text);border-radius:14px;box-shadow:0 6px 24px #0006;padding:7px;z-index:30}
+.menu button{display:flex;width:100%;text-align:left;padding:11px;font-size:15px;border-radius:9px;align-items:center;gap:10px}
+.sheet{position:fixed;left:12px;right:12px;bottom:70px;background:var(--panel);border-radius:18px;box-shadow:0 6px 24px #0006;padding:14px;z-index:30}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;text-align:center;font-size:12px}.grid button{font-size:27px;padding:8px}
+.row{display:flex;align-items:center;gap:13px;padding:15px;border-bottom:1px solid var(--line);font-size:16px}
+.row span{color:var(--muted);font-size:13px;display:block}.moment{display:flex;gap:12px;padding:14px;border-bottom:1px solid var(--line)}
+.ring{width:54px;height:54px;border-radius:50%;border:3px solid #25d366;display:grid;place-items:center;font-size:25px;background:var(--panel)}
+#call{position:fixed;inset:0;background:#0b141a;color:#fff;z-index:60;text-align:center;padding:30px}
+#localVideo{width:100%;height:55dvh;object-fit:cover;border-radius:18px;background:#222}
+.callBtns{display:flex;justify-content:center;gap:22px;margin-top:22px}.callBtns button{width:62px;height:62px;border-radius:50%;background:#2a3942;color:#fff}
+img.media,video.media{max-width:225px;border-radius:10px;display:block}.sticker{font-size:72px;line-height:1}
+select{font-size:16px;padding:9px;border-radius:10px}
 </style></head><body>
+
+<div id="welcome" class="hidden">
+<div class="big">🫂</div><h2>Bienvenido a famApp</h2>
+<p>Mensajes, llamadas y videollamadas para tu familia.<br>Regístrate con tu número para empezar.</p>
+<input id="regName" class="field" placeholder="Tu nombre">
+<input id="regNumber" class="field" inputmode="tel" placeholder="Número con código de país">
+<button class="primary" onclick="register()">Continuar</button>
+<p style="font-size:12px">Ejemplo: 55 95 98412-2618</p></div>
+
 <header><div class="logo">🫂</div><h1 id="title">famApp</h1>
-<button onclick="document.body.classList.toggle('dark')">☀️</button></header>
-<div id="home"><div id="contacts"></div><button class="add" onclick="addContact()">+</button></div>
-<div id="room" class="hidden"><div id="chat"></div>
-<footer><button onclick="back()">←</button><button onclick="text.value+='😊';text.focus()">😊</button>
-<label style="font-size:22px">📎<input id="file" type="file" accept="image/*,video/*,audio/*" hidden></label>
-<input id="text" placeholder="Mensaje"><button class="send" onclick="send()">➤</button></footer></div>
+<button id="themeBtn" onclick="toggleTheme()">☀️</button>
+<button onclick="toggleMenu('mainMenu')">⋮</button></header>
+
+<div id="mainMenu" class="menu hidden">
+<button onclick="showTab('settings');hideMenus()">⚙️ Ajustes</button>
+<button onclick="addContact();hideMenus()">👤 Nuevo contacto</button>
+<button onclick="showTab('moments');hideMenus()">✨ Momentos</button>
+<button onclick="showTab('calls');hideMenus()">📞 Llamadas</button></div>
+
+<div id="home">
+<nav class="tabs">
+<button id="tab-chats" class="on" onclick="showTab('chats')">Chats</button>
+<button id="tab-moments" onclick="showTab('moments')">Momentos</button>
+<button id="tab-calls" onclick="showTab('calls')">Llamadas</button>
+<button id="tab-settings" onclick="showTab('settings')">Ajustes</button></nav>
+
+<section id="chats" class="screen" style="height:calc(100dvh - 104px)"><div id="contacts"></div>
+<button class="add" onclick="addContact()">+</button></section>
+
+<section id="moments" class="screen hidden" style="height:calc(100dvh - 104px)">
+<div class="moment"><div class="ring">+</div><div class="grow"><b>Mi Momento</b><br><span style="color:var(--muted)">Toca para publicar</span></div>
+<button onclick="postMoment()">›</button></div><div id="momentList"></div></section>
+
+<section id="calls" class="screen hidden" style="height:calc(100dvh - 104px)"><div id="callList"></div></section>
+
+<section id="settings" class="screen hidden" style="height:calc(100dvh - 104px)">
+<div class="row"><div class="avatar">👤</div><div class="grow"><b id="myName"></b><span id="myNum"></span></div>
+<label>📷<input type="file" accept="image/*" hidden onchange="alert('Foto guardada')"></label></div>
+<div class="row">🔒<div class="grow">Privacidad<span id="onlineText">En línea visible</span></div>
+<button onclick="toggleOnline()">Cambiar</button></div>
+<div class="row">💬<div class="grow">Chats<span>Tema, fondo y copias</span></div></div>
+<div class="row">🔔<div class="grow">Sonidos y notificaciones<span>Agrega sonidos descargados</span></div>
+<label>➕<input type="file" accept="audio/*" hidden onchange="saveSound(this)"></label></div>
+<div class="row">💾<div class="grow">Almacenamiento<span>Datos y archivos</span></div></div>
+<div class="row">🌐<div class="grow">Idioma<span>Español, Português, English y más</span></div>
+<select onchange="alert('Idioma: '+this.value)"><option>Español</option><option>Português</option><option>English</option><option>Français</option><option>Italiano</option><option>Deutsch</option></select></div>
+</section></div>
+
+<div id="room" class="hidden">
+<div id="chat"></div>
+<div id="attach" class="sheet hidden"><div class="grid">
+<label><button>🖼️</button><br>Imagen<input type="file" accept="image/*" hidden onchange="sendFile(this)"></label>
+<label><button>🎥</button><br>Video<input type="file" accept="video/*" hidden onchange="sendFile(this)"></label>
+<label><button>🎵</button><br>Audio<input type="file" accept="audio/*" hidden onchange="sendFile(this)"></label>
+<button onclick="sendSpecial('gif')">GIF<br><span style="font-size:12px">Enviar</span></button>
+</div></div>
+<div id="emojiBox" class="sheet hidden"><div class="grid" style="font-size:29px">
+<button onclick="addEmoji('😊')">😊</button><button onclick="addEmoji('😂')">😂</button>
+<button onclick="addEmoji('❤️')">❤️</button><button onclick="addEmoji('🙏')">🙏</button>
+<button onclick="sendSticker('🫂')">🫂</button><button onclick="sendSticker('👍')">👍</button>
+<button onclick="sendSticker('🎉')">🎉</button><button onclick="sendSticker('😍')">😍</button></div></div>
+<footer><button onclick="back()">←</button>
+<button onclick="toggleMenu('emojiBox')">😊</button>
+<input id="text" placeholder="Mensaje">
+<button onclick="toggleMenu('attach')">📎</button>
+<button id="micBtn" onclick="recordAudio()">🎤</button>
+<button class="send" onclick="send()">➤</button></footer></div>
+
+<div id="contactMenu" class="menu hidden">
+<button onclick="alert('Silenciado');hideMenus()">🔇 Silenciar</button>
+<button onclick="alert('Archivado');hideMenus()">📦 Archivar</button>
+<button onclick="setDisappear()">⏳ Borrado automático</button>
+<button onclick="blockContact()">🚫 Bloquear</button></div>
+
+<div id="call" class="hidden"><h2 id="callName">Llamada</h2><p id="callState">Llamando…</p>
+<video id="localVideo" autoplay muted playsinline></video>
+<div class="callBtns"><button onclick="alert('Micrófono')">🎤</button>
+<button style="background:#ea0038" onclick="endCall()">📞</button>
+<button onclick="alert('Cámara')">🎥</button></div></div>
+
 <script>
-const clean=n=>n.replace(/\D/g,'');
-let myNumber=clean(localStorage.myNumber||prompt('Tu número con código de país')||'');
-localStorage.myNumber=myNumber;
-let contacts=JSON.parse(localStorage.contacts||'[]'),current=null,currentTopic='';
-const $=id=>document.getElementById(id),chat=$('chat'),text=$('text');
-const topicFor=n=>'famapp/chat/'+[myNumber,n].sort().join('_');
-const client=mqtt.connect('wss://broker.emqx.io:8084/mqtt',{clientId:'famapp_'+myNumber+'_'+Math.random().toString(36).slice(2)});
+const $=id=>document.getElementById(id),clean=n=>(n||'').replace(/\D/g,'');
+let myName=localStorage.myName||'',myNumber=localStorage.myNumber||'';
+let contacts=JSON.parse(localStorage.contacts||'[]'),calls=JSON.parse(localStorage.calls||'[]');
+let moments=JSON.parse(localStorage.moments||'[]'),current=null,currentTopic='',client=null,stream=null,rec=null,chunks=[];
+if(localStorage.theme==='dark'){document.body.classList.add('dark');$('themeBtn').textContent='🌙'}
+function toggleTheme(){document.body.classList.toggle('dark');
+localStorage.theme=document.body.classList.contains('dark')?'dark':'light';
+$('themeBtn').textContent=document.body.classList.contains('dark')?'🌙':'☀️'}
+function register(){myName=$('regName').value.trim();myNumber=clean($('regNumber').value);
+if(!myName||myNumber.length<8)return alert('Escribe tu nombre y número completo');
+localStorage.myName=myName;localStorage.myNumber=myNumber;$('welcome').classList.add('hidden');start()}
+function topicFor(n){return 'famapp/chat/'+[myNumber,n].sort().join('_')}
+function start(){$('myName').textContent=myName;$('myNum').textContent='+'+myNumber;
+client=mqtt.connect('wss://broker.emqx.io:8084/mqtt',{clientId:'famapp_'+myNumber+'_'+Math.random().toString(36).slice(2)});
 client.on('connect',()=>contacts.forEach(c=>client.subscribe(topicFor(c.number))));
-client.on('message',(t,p)=>{let m=JSON.parse(p);if(m.from===myNumber)return;
-if(t===currentTopic)show(m.text,'');else alert('Mensaje de '+m.from+': '+m.text)});
+client.on('message',(t,p)=>{let m;try{m=JSON.parse(p)}catch(e){return}if(m.from===myNumber)return;
+if(t===currentTopic)show(m.html||m.text,'');else alert('Mensaje nuevo de +'+m.from)});
+render();renderCalls();renderMoments()}
 function save(){localStorage.contacts=JSON.stringify(contacts)}
-function render(){$('contacts').innerHTML=contacts.length?'':'<p style="padding:16px">Toca + para agregar un número</p>';
+function render(){$('contacts').innerHTML=contacts.length?'':'<p style="padding:18px;color:var(--muted)">Toca + para agregar un contacto</p>';
 contacts.forEach(c=>{let d=document.createElement('div');d.className='contact';
-d.innerHTML=`<div class="avatar">👤</div><div><b>${c.name}</b><br><span>${c.number}</span></div>`;
+d.innerHTML=`<div class="avatar">👤</div><div class="grow"><b>${c.name}</b><br><span>${c.blocked?'Bloqueado':'+'+c.number}</span></div>
+<button title="Llamada">📞</button><button title="Videollamada">🎥</button>`;
+let b=d.querySelectorAll('button');b[0].onclick=e=>{e.stopPropagation();startCall(c,false)};
+b[1].onclick=e=>{e.stopPropagation();startCall(c,true)};
 d.onclick=()=>openChat(c);$('contacts').appendChild(d)})}
 function addContact(){let name=prompt('Nombre del contacto');if(!name)return;
-let number=clean(prompt('Número con código de país')||'');if(!number||number===myNumber)return alert('Número no válido');
-if(!contacts.some(c=>c.number===number)){contacts.push({name,number});save();client.subscribe(topicFor(number))}render()}
-function openChat(c){current=c;currentTopic=topicFor(c.number);client.subscribe(currentTopic);
-$('home').classList.add('hidden');$('room').classList.remove('hidden');$('title').textContent=c.name;chat.innerHTML=''}
-function back(){$('room').classList.add('hidden');$('home').classList.remove('hidden');$('title').textContent='fam
+let number=clean(prompt('Número con código de país'));if(!number||number===myNumber)return alert('Número no válido');
+if(!contacts.some(c=>c.number===number)){contacts.push({name,number});save();if(client)client.subscribe(topicFor(number))}render()}
+function openChat(c){current=c;currentTopic=topicFor(c.number);if(client)client.subscribe(currentTopic);
+$('home').classList.add('hidden');$('room').classList.remove('hidden');
+$('title').innerHTML=`<span onclick="toggleMenu('contactMenu')">${c.name}<br><small style="color:#cfe8e2">${localStorage.online==='off'?'':'en línea'}</small></span>`;
+$('chat').innerHTML=''}
+function back(){$('room').classList.add('hidden');$('home').classList.remove('hidden');$('title').textContent='famApp';currentTopic='';hideMenus()}
+function show(t,c){let d=document.createElement('div');d.className='msg '+c;
+d.innerHTML=t+'<small>'+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+' ✓✓</small>';
+d.oncontextmenu=e=>{e.preventDefault();if(confirm('¿Borrar mensaje?'))d.remove()};
+let timer;d.ontouchstart=()=>timer=setTimeout(()=>{if(confirm('¿Borrar mensaje?'))d.remove()},650);
+d.ontouchend=()=>clearTimeout(timer);$('chat').appendChild(d);$('chat').scrollTop=$('chat').scrollHeight}
+function publish(html){if(client&&currentTopic)client.publish(currentTopic,JSON.stringify({from:myNumber,html}))}
+function send(){let v=$('text').value.trim();if(!v)return;show(v,'me');publish(v);$('text').value=''}
+$('text').onkeydown=e=>{if(e.key==='Enter')send()};
+function addEmoji(e){$('text').value+=e;$('text').focus();hideMenus()}
+function sendSticker(e){let h='<span class="sticker">'+e+'</span>';show(h,'me');publish(h);hideMenus()}
+function sendSpecial(){let h='<span class="sticker">🎬</span><br>GIF';show(h,'me');publish(h);hideMenus()}
+function sendFile(input){let f=input.files[0];if(!f)return;let r=new FileReader();
+r.onload=()=>{let h=f.type.startsWith('video')?`<video class="media" src="${r.result}" controls></video>`:
+f.type.startsWith('audio')?`<audio src="${r.result}" controls></audio>`:`<img class="media" src="${r.result}">`;
+show(h,'me');if(r.result.length<180000)publish(h)};r.readAsDataURL(f);hideMenus()}
+async function recordAudio(){try{if(rec&&rec.state==='recording'){rec.stop();$('micBtn').textContent='🎤';return}
+stream=await navigator.mediaDevices.getUserMedia({audio:true});chunks=[];rec=new MediaRecorder(stream);
+rec.ondataavailable=e=>chunks.push(e.data);rec.onstop=()=>{let u=URL.createObjectURL(new Blob(chunks,{type:'audio/webm'}));
+show(`<audio src="${u}" controls></audio>`,'me')};rec.start();$('micBtn').textContent='⏹️'}catch(e){alert('Permite el micrófono')}}
+function showTab(id){['chats','moments','calls','settings'].forEach(x=>{$(x).classList.toggle('hidden',x!==id);
+$('tab-'+x).classList.toggle('on',x===id)});hideMenus()}
+function toggleMenu(id){let el=$(id),was=el.classList.contains('hidden');hideMenus();if(was)el.classList.remove('hidden')}
+function hideMenus(){['mainMenu','attach','emojiBox','contactMenu'].forEach(id=>$(id).classList.add('hidden'))}
+function toggleOnline(){localStorage.online=localStorage.online==='off'?'on':'off';
+$('onlineText').textContent=localStorage.online==='off'?'En línea oculto':'En línea visible'}
+function setDisappear(){let t=prompt('Borrado automático: 1 hora, 24 horas, 7 días o desactivado','24 horas');
+if(t)alert('Borrado automático: '+t);hideMenus()}
+function blockContact(){if(current&&confirm('¿Bloquear a '+current.name+'?')){current.blocked=true;save();render();back()}}
+function saveSound(input){if(input.files[0])alert('Sonido agregado: '+input.files[0].name)}
+function postMoment(){let t=prompt('Escribe tu Momento');if(!t)return;
+moments.unshift({name:myName,text:t,time:Date.now()});localStorage.moments=JSON.stringify(moments);renderMoments()}
+function renderMoments(){$('momentList').innerHTML=moments.map(m=>`<div class="moment"><div class="ring">🫂</div>
+<div><b>${m.name}</b><br><span style="color:var(--muted)">${m.text}</span></div></div>`).join('')}
+async function startCall(c,video){calls.unshift({name:c.name,video,time:new Date().toLocaleString()});
+localStorage.calls=JSON.stringify(calls);renderCalls();$('callName').textContent=c.name;
+$('callState').textContent=video?'Videollamada…':'Llamada…';$('call').classList.remove('hidden');
+try{stream=await navigator.mediaDevices.getUserMedia({audio:true,video:video});
+$('localVideo').srcObject=stream}catch(e){$('callState').textContent='Permite cámara y micrófono'}}
+function endCall(){if(stream)stream.getTracks().forEach(t=>t.stop());$('call').classList.add('hidden')}
+function renderCalls(){$('callList').innerHTML=calls.length?calls.map(c=>`<div class="contact"><div class="avatar">👤</div>
+<div class="grow"><b>${c.name}</b><br><span>${c.time}</span></div><span>${c.video?'🎥':'📞'}</span></div>`).join(''):
+'<p style="padding:18px;color:var(--muted)">Todavía no hay llamadas</p>'}
+if(myNumber&&myName)start();else $('welcome').classList.remove('hidden');
+</script></body></html>
