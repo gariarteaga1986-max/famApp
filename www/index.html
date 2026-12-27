@@ -1,109 +1,113 @@
-<!DOCTYPE html>
-<html lang="es"><head><meta charset="UTF-8">
+<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>famApp</title><script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+<title>FamApp</title><script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
 <style>
 *{box-sizing:border-box;font-family:system-ui;-webkit-tap-highlight-color:transparent}
-:root{--bg:#fff;--panel:#fff;--text:#111;--muted:#667781;--head:#1565c0;--chat:#e8eef5;--line:#e9edef;--me:#d6e9ff;--other:#fff}
-body.dark{--bg:#0b141a;--panel:#111b21;--text:#e9edef;--muted:#8696a0;--head:#1f2c34;--chat:#0b141a;--line:#222d34;--me:#124a7a;--other:#1f2c34}
+:root{--bg:#0b141a;--panel:#111b21;--head:#075e54;--text:#e9edef;--muted:#8696a0;--line:#222d34;--search:#1f2c34;--accent:#00a884;--chat:#0b141a;--me:#005c4b;--other:#1f2c34}
+body.light{--bg:#fff;--panel:#fff;--text:#111;--muted:#667781;--line:#e9edef;--search:#f0f2f5;--chat:#ece5dd;--me:#dcf8c6;--other:#fff}
 body{margin:0;height:100dvh;background:var(--bg);color:var(--text);overflow:hidden}
-header{height:60px;background:var(--head);color:#fff;display:flex;align-items:center;gap:10px;padding:0 14px}
-.logo{width:42px;height:42px;flex:none}h1{font-size:21px;flex:1;margin:0}
-button{border:0;background:none;color:inherit;font-size:20px;cursor:pointer}
-.screen{overflow:auto;background:var(--bg)}.hidden{display:none!important}
-.tabs{display:flex;background:var(--head)}
-.tabs button{flex:1;padding:11px 2px;font-size:14px;color:#d6e9ff;border-bottom:3px solid transparent}
-.tabs button.on{color:#fff;border-color:#ffca28;font-weight:700}
-.contact{display:flex;gap:12px;align-items:center;padding:13px 15px;border-bottom:1px solid var(--line)}
-.avatar{width:48px;height:48px;border-radius:50%;background:#1565c0;display:grid;place-items:center;font-size:23px;flex:none}
-.contact span{color:var(--muted);font-size:13px}.grow{flex:1;min-width:0}
-.add{position:fixed;right:18px;bottom:22px;width:57px;height:57px;border-radius:50%;background:#1565c0;color:#fff;font-size:31px;box-shadow:0 3px 10px #0005;z-index:5}
+button{border:0;background:none;color:inherit;cursor:pointer;font-size:19px}
+.hidden{display:none!important}.grow{flex:1;min-width:0}
+header{background:var(--head);color:#fff;padding:10px 14px 14px}
+.top{display:flex;align-items:center;gap:9px}.logo{width:40px;height:40px;background:#fff;border-radius:10px;padding:2px}
+.brand{font-size:21px;font-weight:800;flex:1}.brand span{color:#7ee2c8}
+.lang{background:#ffffff26;border-radius:20px;padding:6px 10px;font-size:15px}
+.profile{width:38px;height:38px;border-radius:50%;background:#7c5cbf;display:grid;place-items:center;font-weight:800;overflow:hidden}
+.profile img,.avatar img,.ring img{width:100%;height:100%;object-fit:cover}
+h1{font-size:29px;margin:12px 0 0}main{height:calc(100dvh - 182px);overflow:auto}
+.search{margin:12px;background:var(--search);border-radius:24px;display:flex;align-items:center;padding:0 14px}
+.search input{flex:1;border:0;background:none;color:var(--text);padding:13px 8px;font-size:16px;outline:0}
+.mymoment{padding:4px 16px 10px}.ring{width:62px;height:62px;border-radius:50%;border:2px solid var(--accent);display:grid;place-items:center;position:relative;background:#7c5cbf;color:#fff;font-size:24px;font-weight:800;overflow:visible}
+.ring img{border-radius:50%}.ring i{position:absolute;right:-2px;bottom:-2px;width:22px;height:22px;border-radius:50%;background:#25d366;color:#fff;font-style:normal;font-size:17px;display:grid;place-items:center;border:2px solid var(--bg);z-index:2}
+.mymoment small{display:block;color:var(--muted);margin-top:5px}
+.online{padding:8px 16px;color:var(--muted);font-size:14px}.online b{color:#25d366}
+.contact{display:flex;gap:12px;align-items:center;padding:13px 16px}
+.avatar{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:19px;flex:none;overflow:hidden}
+.contact .box{flex:1;min-width:0;border-bottom:1px solid var(--line);padding-bottom:13px}
+.contact .row{display:flex;justify-content:space-between}.contact span,.contact time{color:var(--muted);font-size:13px}
+.new{position:fixed;right:16px;bottom:92px;background:var(--accent);color:#fff;border-radius:28px;padding:14px 20px;font-size:16px;font-weight:800;box-shadow:0 3px 10px #0007;z-index:5}
+nav{position:fixed;left:0;right:0;bottom:0;height:74px;background:var(--panel);display:flex;border-top:1px solid var(--line);z-index:6}
+nav button{flex:1;color:var(--muted);font-size:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+nav button i{font-style:normal;font-size:22px;padding:2px 18px;border-radius:18px;position:relative}
+nav button.on{color:#25d366}nav button.on i{background:#00a88433}
+nav .dot{position:absolute;top:1px;right:12px;width:9px;height:9px;background:#25d366;border-radius:50%}
 #welcome{position:fixed;inset:0;background:#fff;color:#111;z-index:50;padding:30px 26px;text-align:center;overflow:auto}
-#welcome .big{width:150px;height:150px;margin:18px auto}
-#welcome h2{font-size:29px;margin:8px}#welcome p{color:#667781;line-height:1.45}
+#welcome .big{width:155px;height:155px;margin:18px auto}#welcome p{color:#667781;line-height:1.45}
 .field{width:100%;padding:15px;border:1px solid #ccc;border-radius:12px;font-size:17px;margin:9px 0}
-.primary{width:100%;padding:15px;border-radius:28px;background:#1565c0;color:#fff;font-size:17px;font-weight:700;margin-top:12px}
-#chat{height:calc(100dvh - 120px);overflow:auto;padding:13px;background:var(--chat)}
-.msg{max-width:79%;width:fit-content;padding:8px 10px;border-radius:11px;margin:6px 0;background:var(--other);box-shadow:0 1px 1px #0002;word-break:break-word}
-.me{margin-left:auto;background:var(--me)}small{display:block;text-align:right;color:var(--muted);font-size:11px;margin-top:3px}
-footer{height:60px;display:flex;align-items:center;gap:4px;padding:7px;background:var(--panel)}
-#text{flex:1;min-width:0;border:0;border-radius:24px;padding:13px 14px;font-size:16px;background:var(--bg);color:var(--text)}
-.send{background:#1565c0;color:#fff;width:45px;height:45px;border-radius:50%;flex:none}
-.menu{position:fixed;right:12px;top:64px;width:235px;background:var(--panel);border-radius:14px;box-shadow:0 6px 24px #0006;padding:7px;z-index:30}
+.primary{width:100%;padding:15px;border-radius:28px;background:#1565c0;color:#fff;font-size:17px;font-weight:800;margin-top:12px}
+#room{height:100dvh;display:flex;flex-direction:column;background:var(--chat)}
+.roomhead{height:60px;background:var(--head);color:#fff;display:flex;align-items:center;gap:10px;padding:0 12px}
+#chat{flex:1;overflow:auto;padding:13px}.msg{max-width:79%;width:fit-content;padding:8px 10px;border-radius:11px;margin:6px 0;background:var(--other);word-break:break-word}
+.me{margin-left:auto;background:var(--me)}.msg small{display:block;text-align:right;color:var(--muted);font-size:11px}
+footer{display:flex;align-items:center;gap:4px;padding:7px;background:var(--panel)}
+#text{flex:1;min-width:0;border:0;border-radius:24px;padding:13px;font-size:16px;background:var(--search);color:var(--text)}
+.send{background:var(--accent);color:#fff;width:45px;height:45px;border-radius:50%}
+.menu{position:fixed;right:12px;top:58px;width:235px;background:var(--panel);border-radius:14px;box-shadow:0 6px 24px #0008;padding:7px;z-index:30}
 .menu button{display:flex;width:100%;text-align:left;padding:11px;font-size:15px;border-radius:9px;gap:10px}
-.sheet{position:fixed;left:12px;right:12px;bottom:70px;background:var(--panel);border-radius:18px;box-shadow:0 6px 24px #0006;padding:14px;z-index:30}
+.sheet{position:fixed;left:12px;right:12px;bottom:76px;background:var(--panel);border-radius:18px;box-shadow:0 6px 24px #0008;padding:14px;z-index:30}
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;text-align:center;font-size:12px}.grid button{font-size:27px;padding:8px}
-.row{display:flex;align-items:center;gap:13px;padding:15px;border-bottom:1px solid var(--line)}
-.row span{color:var(--muted);font-size:13px;display:block}
+.item{display:flex;align-items:center;gap:13px;padding:16px;border-bottom:1px solid var(--line)}
+.item span{color:var(--muted);font-size:13px;display:block}
 .moment{display:flex;gap:12px;padding:14px;border-bottom:1px solid var(--line)}
-.ring{width:54px;height:54px;border-radius:50%;border:3px solid #1565c0;display:grid;place-items:center;font-size:25px}
-#call{position:fixed;inset:0;background:#0b141a;color:#fff;z-index:60;text-align:center;padding:30px}
-#localVideo{width:100%;height:55dvh;object-fit:cover;border-radius:18px;background:#222}
-.callBtns{display:flex;justify-content:center;gap:22px;margin-top:22px}
-.callBtns button{width:62px;height:62px;border-radius:50%;background:#2a3942;color:#fff}
-img.media,video.media{max-width:225px;border-radius:10px;display:block}.sticker{font-size:72px;line-height:1}
+#call{position:fixed;inset:0;background:#0b141a;color:#fff;z-index:60;text-align:center;padding:24px}
+#remoteVideo{width:100%;height:52dvh;object-fit:cover;border-radius:18px;background:#222}
+#localVideo{width:110px;height:150px;object-fit:cover;border-radius:14px;position:absolute;right:18px;top:110px;background:#333}
+.callBtns{display:flex;justify-content:center;gap:22px;margin-top:20px}.callBtns button{width:62px;height:62px;border-radius:50%;background:#2a3942;color:#fff}
+img.media,video.media{max-width:225px;border-radius:10px;display:block}.sticker{font-size:72px}
 select{font-size:16px;padding:9px;border-radius:10px}
 </style></head><body>
-
 <svg width="0" height="0"><symbol id="famlogo" viewBox="0 0 100 100">
 <path fill="#1565c0" d="M14 6h72a14 14 0 0 1 14 14v48a14 14 0 0 1-14 14H52l-9 12V82H14A14 14 0 0 1 0 68V20A14 14 0 0 1 14 6z"/>
 <circle cx="40" cy="34" r="13" fill="#fff"/><circle cx="61" cy="41" r="11" fill="#ffca28"/>
 <path fill="#fff" d="M34 45c-10 4-14 14-10 22 4 9 18 12 29 8-8-2-20-5-22-12-1-5 6-8 13-6 6 2 12 1 15-3-8-1-14-5-18-10z"/>
 <path fill="#ffca28" d="M63 51c8 0 14 6 13 14-1 9-8 14-13 18 2-7 0-12-6-14-8-3-20-2-25-7 8-3 20 0 31-11z"/>
-<path fill="#ffca28" d="M57 15c2-4 9-3 9 2 0 4-5 7-9 10-4-3-9-6-9-10 0-5 7-6 9-2z"/>
-</symbol></svg>
+<path fill="#ffca28" d="M57 15c2-4 9-3 9 2 0 4-5 7-9 10-4-3-9-6-9-10 0-5 7-6 9-2z"/></symbol></svg>
 
-<div id="welcome" class="hidden">
-<svg class="big"><use href="#famlogo"/></svg>
-<h2>Bienvenido a famApp</h2>
-<p>Mensajes, llamadas y videollamadas para tu familia.<br>Regístrate con tu número para empezar.</p>
+<div id="welcome" class="hidden"><svg class="big"><use href="#famlogo"/></svg>
+<h2>Bienvenido a FamApp</h2><p>Mensajes, llamadas y videollamadas para tu familia.<br>Regístrate con tu número para empezar.</p>
 <input id="regName" class="field" placeholder="Tu nombre">
 <input id="regNumber" class="field" inputmode="tel" placeholder="Número con código de país">
-<button class="primary" onclick="register()">Continuar</button>
-<p style="font-size:12px">Ejemplo: 55 95 98412-2618</p></div>
+<button class="primary" onclick="register()">Continuar</button><p style="font-size:12px">Ejemplo: 55 95 98412-2618</p></div>
 
-<header><svg class="logo"><use href="#famlogo"/></svg><h1 id="title">famApp</h1>
-<button id="themeBtn" onclick="toggleTheme()">☀️</button>
-<button onclick="toggleMenu('mainMenu')">⋮</button></header>
-
-<div id="mainMenu" class="menu hidden">
-<button onclick="showTab('settings')">⚙️ Ajustes</button>
-<button onclick="addContact();hideMenus()">👤 Nuevo contacto</button>
-<button onclick="showTab('moments')">✨ Momentos</button>
-<button onclick="showTab('calls')">📞 Llamadas</button></div>
-
-<div id="home">
-<nav class="tabs">
-<button id="tab-chats" class="on" onclick="showTab('chats')">Chats</button>
-<button id="tab-moments" onclick="showTab('moments')">Momentos</button>
-<button id="tab-calls" onclick="showTab('calls')">Llamadas</button>
-<button id="tab-settings" onclick="showTab('settings')">Ajustes</button></nav>
-
-<section id="chats" class="screen" style="height:calc(100dvh - 104px)">
-<div id="contacts"></div><button class="add" onclick="addContact()">+</button></section>
-
-<section id="moments" class="screen hidden" style="height:calc(100dvh - 104px)">
-<div class="moment"><div class="ring">+</div><div class="grow"><b>Mi Momento</b><br>
-<span style="color:var(--muted)">Toca para publicar</span></div>
+<div id="home"><header><div class="top"><svg class="logo"><use href="#famlogo"/></svg>
+<div class="brand">Fam<span>App</span></div><button id="themeBtn" onclick="toggleTheme()">🌙</button>
+<button class="lang" onclick="showTab('settings')">🌐 🇪🇸</button><button onclick="showTab('settings')">⚙️</button>
+<button onclick="addContact()">💬</button><div class="profile" id="profileBox">F</div></div>
+<h1 id="pageTitle">Chats</h1></header>
+<main>
+<section id="chats"><div class="search">⌕<input id="search" placeholder="Buscar" oninput="render()"></div>
+<div class="mymoment" onclick="postMoment()"><div class="ring" id="momentRing">F<i>+</i></div><small>Mi momento</small></div>
+<div class="online">● <b>En línea ahora:</b> <span id="onlineList">nadie más por ahora</span></div>
+<div id="contacts"></div><button class="new" onclick="addContact()">💬 Nueva</button></section>
+<section id="moments" class="hidden"><div class="moment"><div class="ring">+</div>
+<div class="grow"><b>Mi Momento</b><br><span style="color:var(--muted)">Toca para publicar</span></div>
 <button onclick="postMoment()">›</button></div><div id="momentList"></div></section>
+<section id="calls" class="hidden"><div id="callList"></div></section>
+<section id="contactsTab" class="hidden"><div id="contactList"></div><button class="new" onclick="addContact()">+ Contacto</button></section>
+<section id="settings" class="hidden">
+<div class="item"><div class="avatar" id="settingsAvatar" style="background:#7c5cbf">👤</div>
+<div class="grow"><b id="myName"></b><span id="myNum"></span></div>
+<label style="font-size:22px">📷<input type="file" accept="image/*" hidden onchange="setProfilePhoto(this)"></label></div>
+<div class="item">🔒<div class="grow">Privacidad<span id="onlineText">En línea visible</span></div><button onclick="toggleOnline()">Cambiar</button></div>
+<div class="item">💬<div class="grow">Chats<span>Tema claro u oscuro</span></div><button onclick="toggleTheme()">☀️🌙</button></div>
+<div class="item">🔔<div class="grow">Sonido de mensaje<span id="soundName">Predeterminado</span></div>
+<label style="font-size:22px">➕<input type="file" accept="audio/*" hidden onchange="setSound(this)"></label></div>
+<div class="item">💾<div class="grow">Almacenamiento<span id="storageInfo"></span></div></div>
+<div class="item">🌐<div class="grow">Idioma<span>Según tu país</span></div>
+<select onchange="alert('Idioma: '+this.value)"><option>🇪🇸 Español</option><option>🇧🇷 Português</option><option>🇺🇸 English</option></select></div>
+<div class="item">🚪<div class="grow">Cerrar registro<span>Para probar el inicio nuevo</span></div>
+<button onclick="logout()">Salir</button></div>
+</section></main>
+<nav><button id="tab-chats" class="on" onclick="showTab('chats')"><i>💬</i>Chats</button>
+<button id="tab-moments" onclick="showTab('moments')"><i>◌<span class="dot"></span></i>Momentos</button>
+<button id="tab-calls" onclick="showTab('calls')"><i>📞</i>Llamadas</button>
+<button id="tab-contactsTab" onclick="showTab('contactsTab')"><i>👥</i>Contactos</button></nav></div>
 
-<section id="calls" class="screen hidden" style="height:calc(100dvh - 104px)"><div id="callList"></div></section>
-
-<section id="settings" class="screen hidden" style="height:calc(100dvh - 104px)">
-<div class="row"><div class="avatar">👤</div><div class="grow"><b id="myName"></b><span id="myNum"></span></div>
-<label>📷<input type="file" accept="image/*" hidden onchange="alert('Foto guardada')"></label></div>
-<div class="row">🔒<div class="grow">Privacidad<span id="onlineText">En línea visible</span></div>
-<button onclick="toggleOnline()">Cambiar</button></div>
-<div class="row">💬<div class="grow">Chats<span>Tema, fondo y copias</span></div></div>
-<div class="row">🔔<div class="grow">Sonidos y notificaciones<span>Agrega sonidos descargados</span></div>
-<label>➕<input type="file" accept="audio/*" hidden onchange="saveSound(this)"></label></div>
-<div class="row">💾<div class="grow">Almacenamiento<span>Datos y archivos</span></div></div>
-<div class="row">🌐<div class="grow">Idioma<span>Según tu país</span></div>
-<select onchange="alert('Idioma: '+this.value)"><option>Español</option><option>Português</option>
-<option>English</option><option>Français</option><option>Italiano</option><option>Deutsch</option></select></div>
-</section></div>
-
-<div id="room" class="hidden"><div id="chat"></div>
+<div id="room" class="hidden"><div class="roomhead"><button onclick="back()">←</button>
+<div class="avatar" id="roomAvatar" style="width:40px;height:40px">?</div>
+<div class="grow" onclick="toggleMenu('contactMenu')"><b id="roomName"></b><br><small style="color:#cfe8e2">en línea</small></div>
+<button onclick="startCall(current,false)">📞</button><button onclick="startCall(current,true)">🎥</button></div>
+<div id="chat"></div>
 <div id="attach" class="sheet hidden"><div class="grid">
 <label><button>🖼️</button><br>Imagen<input type="file" accept="image/*" hidden onchange="sendFile(this)"></label>
 <label><button>🎥</button><br>Video<input type="file" accept="video/*" hidden onchange="sendFile(this)"></label>
@@ -114,9 +118,8 @@ select{font-size:16px;padding:9px;border-radius:10px}
 <button onclick="addEmoji('❤️')">❤️</button><button onclick="addEmoji('🙏')">🙏</button>
 <button onclick="sendSticker('🫂')">🫂</button><button onclick="sendSticker('👍')">👍</button>
 <button onclick="sendSticker('🎉')">🎉</button><button onclick="sendSticker('😍')">😍</button></div></div>
-<footer><button onclick="back()">←</button><button onclick="toggleMenu('emojiBox')">😊</button>
-<input id="text" placeholder="Mensaje"><button onclick="toggleMenu('attach')">📎</button>
-<button id="micBtn" onclick="recordAudio()">🎤</button>
+<footer><button onclick="toggleMenu('emojiBox')">😊</button><input id="text" placeholder="Mensaje">
+<button onclick="toggleMenu('attach')">📎</button><button id="micBtn" onclick="recordAudio()">🎤</button>
 <button class="send" onclick="send()">➤</button></footer></div>
 
 <div id="contactMenu" class="menu hidden">
@@ -126,91 +129,27 @@ select{font-size:16px;padding:9px;border-radius:10px}
 <button onclick="blockContact()">🚫 Bloquear</button></div>
 
 <div id="call" class="hidden"><h2 id="callName">Llamada</h2><p id="callState">Llamando…</p>
-<video id="localVideo" autoplay muted playsinline></video>
-<div class="callBtns"><button onclick="alert('Micrófono')">🎤</button>
-<button style="background:#ea0038" onclick="endCall()">📞</button>
-<button onclick="alert('Cámara')">🎥</button></div></div>
+<video id="remoteVideo" autoplay playsinline></video><video id="localVideo" autoplay muted playsinline></video>
+<audio id="remoteAudio" autoplay></audio>
+<div class="callBtns"><button id="acceptBtn" style="background:#25d366" onclick="acceptCall()">📞</button>
+<button onclick="toggleMute()">🎤</button>
+<button style="background:#ea0038" onclick="endCall(true)">📞</button>
+<button onclick="toggleCam()">🎥</button></div></div>
 
 <script>
 const $=id=>document.getElementById(id),clean=n=>(n||'').replace(/\D/g,'');
-let myName=localStorage.myName||'',myNumber=localStorage.myNumber||'';
+const colors=['#00a884','#7c5cbf','#1565c0','#e91e63','#fb8c00','#00897b'];
+let myName=localStorage.myName||'',myNumber=localStorage.myNumber||'',myPhoto=localStorage.myPhoto||'';
 let contacts=JSON.parse(localStorage.contacts||'[]'),calls=JSON.parse(localStorage.calls||'[]');
-let moments=JSON.parse(localStorage.moments||'[]'),current=null,currentTopic='',client=null,stream=null,rec=null,chunks=[];
-if(localStorage.theme==='dark'){document.body.classList.add('dark');$('themeBtn').textContent='🌙'}
-function toggleTheme(){document.body.classList.toggle('dark');
-localStorage.theme=document.body.classList.contains('dark')?'dark':'light';
-$('themeBtn').textContent=document.body.classList.contains('dark')?'🌙':'☀️'}
-const logoIcon='data:image/svg+xml,[STRIPPED]+encodeURIComponent(document.querySelector('#famlogo').outerHTML.replace('<symbol',[STRIPPED 41 bytes]).replace('</symbol>','</svg>'));
-async function notify(title,body){
-try{const LN=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.LocalNotifications;
-if(LN){await LN.requestPermissions();await LN.schedule({notifications:[{id:Date.now()%100000,title,body,smallIcon:'ic_stat_famapp',iconColor:'#1565c0'}]});return}}catch(e){}
-try{if('Notification' in window){if(Notification.permission==='default')await Notification.requestPermission();
-if(Notification.permission==='granted')new Notification(title,{body,icon:logoIcon,badge:logoIcon})}}catch(e){}}
-function register(){myName=$('regName').value.trim();myNumber=clean($('regNumber').value);
-if(!myName||myNumber.length<8)return alert('Escribe tu nombre y número completo');
-localStorage.myName=myName;localStorage.myNumber=myNumber;$('welcome').classList.add('hidden');start();notify('famApp','Bienvenido a famApp')}
-function topicFor(n){return 'famapp/chat/'+[myNumber,n].sort().join('_')}
-function start(){$('myName').textContent=myName;$('myNum').textContent='+'+myNumber;
-client=mqtt.connect('wss://broker.emqx.io:8084/mqtt',{clientId:'famapp_'+myNumber+'_'+Math.random().toString(36).slice(2)});
-client.on('connect',()=>contacts.forEach(c=>client.subscribe(topicFor(c.number))));
-client.on('message',(t,p)=>{let m;try{m=JSON.parse(p)}catch(e){return}if(m.from===myNumber)return;
-let c=contacts.find(x=>x.number===m.from),name=c?c.name:'+'+m.from;
-if(t===currentTopic)show(m.html||m.text,'');else notify(name,'Mensaje nuevo en famApp')});
-render();renderCalls();renderMoments()}
-function save(){localStorage.contacts=JSON.stringify(contacts)}
-function render(){$('contacts').innerHTML=contacts.length?'':'<p style="padding:18px;color:var(--muted)">Toca + para agregar un contacto</p>';
-contacts.forEach(c=>{let d=document.createElement('div');d.className='contact';
-d.innerHTML=`<div class="avatar">👤</div><div class="grow"><b>${c.name}</b><br><span>${c.blocked?'Bloqueado':'+'+c.number}</span></div><button>📞</button><button>🎥</button>`;
-let b=d.querySelectorAll('button');b[0].onclick=e=>{e.stopPropagation();startCall(c,false)};
-b[1].onclick=e=>{e.stopPropagation();startCall(c,true)};d.onclick=()=>openChat(c);$('contacts').appendChild(d)})}
-function addContact(){let name=prompt('Nombre del contacto');if(!name)return;
-let number=clean(prompt('Número con código de país'));if(!number||number===myNumber)return alert('Número no válido');
-if(!contacts.some(c=>c.number===number)){contacts.push({name,number});save();if(client)client.subscribe(topicFor(number))}render()}
-function openChat(c){current=c;currentTopic=topicFor(c.number);if(client)client.subscribe(currentTopic);
-$('home').classList.add('hidden');$('room').classList.remove('hidden');
-$('title').innerHTML=`<span onclick="toggleMenu('contactMenu')">${c.name}<br><small style="color:#d6e9ff">${localStorage.online==='off'?'':'en línea'}</small></span>`;
-$('chat').innerHTML=''}
-function back(){$('room').classList.add('hidden');$('home').classList.remove('hidden');$('title').textContent='famApp';currentTopic='';hideMenus()}
-function show(t,c){let d=document.createElement('div');d.className='msg '+c;
-d.innerHTML=t+'<small>'+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+' ✓✓</small>';
-let timer;d.ontouchstart=()=>timer=setTimeout(()=>{if(confirm('¿Borrar mensaje?'))d.remove()},650);
-d.ontouchend=()=>clearTimeout(timer);$('chat').appendChild(d);$('chat').scrollTop=$('chat').scrollHeight}
-function publish(html){if(client&&currentTopic)client.publish(currentTopic,JSON.stringify({from:myNumber,html}))}
-function send(){let v=$('text').value.trim();if(!v)return;show(v,'me');publish(v);$('text').value=''}
-$('text').onkeydown=e=>{if(e.key==='Enter')send()};
-function addEmoji(e){$('text').value+=e;$('text').focus();hideMenus()}
-function sendSticker(e){let h='<span class="sticker">'+e+'</span>';show(h,'me');publish(h);hideMenus()}
-function sendSpecial(){let h='<span class="sticker">🎬</span><br>GIF';show(h,'me');publish(h);hideMenus()}
-function sendFile(input){let f=input.files[0];if(!f)return;let r=new FileReader();
-r.onload=()=>{let h=f.type.startsWith('video')?`<video class="media" src="${r.result}" controls></video>`:
-f.type.startsWith('audio')?`<audio src="${r.result}" controls></audio>`:`<img class="media" src="${r.result}">`;
-show(h,'me');if(r.result.length<180000)publish(h)};r.readAsDataURL(f);hideMenus()}
-async function recordAudio(){try{if(rec&&rec.state==='recording'){rec.stop();$('micBtn').textContent='🎤';return}
-stream=await navigator.mediaDevices.getUserMedia({audio:true});chunks=[];rec=new MediaRecorder(stream);
-rec.ondataavailable=e=>chunks.push(e.data);rec.onstop=()=>{let u=URL.createObjectURL(new Blob(chunks,{type:'audio/webm'}));
-show(`<audio src="${u}" controls></audio>`,'me')};rec.start();$('micBtn').textContent='⏹️'}catch(e){alert('Permite el micrófono')}}
-function showTab(id){['chats','moments','calls','settings'].forEach(x=>{$(x).classList.toggle('hidden',x!==id);
-$('tab-'+x).classList.toggle('on',x===id)});hideMenus()}
-function toggleMenu(id){let el=$(id),was=el.classList.contains('hidden');hideMenus();if(was)el.classList.remove('hidden')}
-function hideMenus(){['mainMenu','attach','emojiBox','contactMenu'].forEach(id=>$(id).classList.add('hidden'))}
-function toggleOnline(){localStorage.online=localStorage.online==='off'?'on':'off';
-$('onlineText').textContent=localStorage.online==='off'?'En línea oculto':'En línea visible'}
-function setDisappear(){let t=prompt('Borrado automático: 1 hora, 24 horas, 7 días o desactivado','24 horas');
-if(t)alert('Borrado automático: '+t);hideMenus()}
-function blockContact(){if(current&&confirm('¿Bloquear a '+current.name+'?')){current.blocked=true;save();render();back()}}
-function saveSound(input){if(input.files[0])alert('Sonido agregado: '+input.files[0].name)}
-function postMoment(){let t=prompt('Escribe tu Momento');if(!t)return;
-moments.unshift({name:myName,text:t});localStorage.moments=JSON.stringify(moments);renderMoments()}
-function renderMoments(){$('momentList').innerHTML=moments.map(m=>`<div class="moment"><div class="ring">🫂</div>
-<div><b>${m.name}</b><br><span style="color:var(--muted)">${m.text}</span></div></div>`).join('')}
-async function startCall(c,video){calls.unshift({name:c.name,video,time:new Date().toLocaleString()});
-localStorage.calls=JSON.stringify(calls);renderCalls();$('callName').textContent=c.name;
-$('callState').textContent=video?'Videollamada…':'Llamada…';$('call').classList.remove('hidden');
-try{stream=await navigator.mediaDevices.getUserMedia({audio:true,video:video});
-$('localVideo').srcObject=stream}catch(e){$('callState').textContent='Permite cámara y micrófono'}}
-function endCall(){if(stream)stream.getTracks().forEach(t=>t.stop());$('call').classList.add('hidden')}
-function renderCalls(){$('callList').innerHTML=calls.length?calls.map(c=>`<div class="contact"><div class="avatar">👤</div>
-<div class="grow"><b>${c.name}</b><br><span>${c.time}</span></div><span>${c.video?'🎥':'📞'}</span></div>`).join(''):
-'<p style="padding:18px;color:var(--muted)">Todavía no hay llamadas</p>'}
-if(myNumber&&myName)start();else $('welcome').classList.remove('hidden');
-</script></body></html>
+let moments=JSON.parse(localStorage.moments||'[]'),current=null,currentTopic='',client=null;
+let stream=null,rec=null,chunks=[],pc=null,callPeer=null,incomingOffer=null,isVideo=false;
+if(localStorage.theme==='light'){document.body.classList.add('light');$('themeBtn').textContent='☀️'}
+function toggleTheme(){document.body.classList.toggle('light');
+localStorage.theme=document.body.classList.contains('light')?'light':'dark';
+$('themeBtn').textContent=document.body.classList.contains('light')?'☀️':'🌙'}
+const logoIcon='data:image/svg+xml,[STRIPPED]
+Perfecto, ya quedó guardado el diseño con foto de perfil, nota de voz, llamada y videollamada.
+
+Ahora falta guardar también el otro código, el del logo y notificaciones, para que salga todo junto en una sola APK.
+
+Abre este enlace:
