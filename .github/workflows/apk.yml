@@ -15,7 +15,7 @@ jobs:
           distribution: temurin
           java-version: 17
       - run: npm install
-      - run: npm install @capacitor/local-notifications
+      - run: npm install @capacitor/local-notifications@^6.0.0
       - run: rm -rf android
       - run: npx cap add android
       - run: npx cap sync android
