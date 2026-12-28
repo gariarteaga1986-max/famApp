@@ -6,6 +6,7 @@ async function T(env){
   if(C&&Date.now()<E)return C;
   const a=JSON.parse(env.FIREBASE_KEY);
   a.client_email=a.client_email||Object.values(a).find(x=>String(x).includes('@'));a.private_key=a.private_key||Object.values(a).find(x=>String(x).includes('PRIVATE KEY'));a.project_id=a.project_id||'famapp-ebd34';
+  a.private_key=a.private_key||Object.values(a).find(x=>String(x).includes('-----'));
   const n=Math.floor(Date.now()/1000);
   const h=s(JSON.stringify({alg:'RS256',typ:'JWT'}));
   const c=s(JSON.stringify({iss:a.client_email,scope:'https://www.googleapis.com/auth/firebase.messaging',aud:'https://oauth2.googleapis.com/token',iat:n,exp:n+3600}));
