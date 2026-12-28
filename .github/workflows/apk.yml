@@ -33,16 +33,24 @@ jobs:
           cat > android/app/src/main/java/com/famapp/app/MainActivity.java << 'JAVA'
           package com.famapp.app;
           import android.Manifest;
+          import android.content.pm.PackageManager;
           import android.os.Build;
           import android.os.Bundle;
           import android.webkit.PermissionRequest;
           import com.getcapacitor.BridgeActivity;
           import com.getcapacitor.BridgeWebChromeClient;
+          import java.util.ArrayList;
+          import java.util.List;
           public class MainActivity extends BridgeActivity {
             @Override public void onCreate(Bundle s) {
               super.onCreate(s);
               if (Build.VERSION.SDK_INT >= 23) {
-                requestPermissions(new String[]{Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO, Manifest.permission.POST_NOTIFICATIONS}, 1);
+                String[] all = new String[]{Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO, Manifest.permission.POST_NOTIFICATIONS};
+                List<String> missing = new ArrayList<>();
+                for (String p : all) {
+                  if (checkSelfPermission(p) != PackageManager.PERMISSION_GRANTED) missing.add(p);
+                }
+                if (!missing.isEmpty()) requestPermissions(missing.toArray(new String[0]), 1);
               }
               getBridge().getWebView().setWebChromeClient(new BridgeWebChromeClient(getBridge()) {
                 @Override public void onPermissionRequest(PermissionRequest r) { r.grant(r.getResources()); }
