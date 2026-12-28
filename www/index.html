@@ -1,52 +1,55 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>【entity-FamApp¦canonical_name=FamApp】</title><script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script><style>
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title> Fam App</title><script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script><style>
 *{box-sizing:border-box;font-family:system-ui,Arial}body{margin:0;background:#0b141a;color:#e9edef}body.light{background:#fff;color:#111}
-header{background:#075e54;color:#fff;padding:14px}.top{display:flex;align-items:center;gap:10px}.logo{width:46px;height:46px}.brand{font-size:28px;font-weight:800;flex:1}.brand span{color:#8ee6c3}
-.iconbtn{background:none;border:0;font-size:25px;color:#fff}.avatar{width:44px;height:44px;border-radius:50%;background:#7e57c2;color:#fff;display:grid;place-items:center;font-weight:800;overflow:hidden;flex:none}.avatar img{width:100%;height:100%;object-fit:cover}
-h1{margin:10px 0 0;font-size:34px}main{padding:14px 14px 95px}.search{width:100%;padding:14px;border:0;border-radius:28px;background:#1f2c34;color:inherit;font-size:17px}body.light .search{background:#f0f2f5}
-.momento{text-align:center;width:90px;margin:18px 0}.momento .avatar{width:68px;height:68px;margin:auto;font-size:26px;border:3px solid #00a884}
-.online{color:#00e676;font-weight:700}.row{display:flex;gap:12px;align-items:center;padding:14px 4px;border-bottom:1px solid #8885;cursor:pointer}.row b{font-size:18px}.row small{display:block;opacity:.75;margin-top:3px}
-nav{position:fixed;left:0;right:0;bottom:0;background:#111b21;display:grid;grid-template-columns:repeat(4,1fr);padding:8px 4px;z-index:5}body.light nav{background:#fff;border-top:1px solid #ddd}
-nav button{background:none;border:0;color:inherit;font-size:14px;padding:6px}nav button span{display:block;font-size:24px}nav button.act{color:#00c853;font-weight:700}
-.fab{position:fixed;right:18px;bottom:92px;background:#00a884;color:#fff;border:0;border-radius:30px;padding:15px 22px;font-size:19px;font-weight:800;z-index:6}
-.screen{display:none}.screen.on{display:block}.card{max-width:430px;margin:7vh auto;padding:24px}.card .logo{width:115px;height:115px;display:block;margin:auto}
-input{width:100%;padding:15px;margin:9px 0;border-radius:12px;border:1px solid #888;background:transparent;color:inherit;font-size:18px}
-.btn{width:100%;padding:15px;border:0;border-radius:28px;background:#00a884;color:#fff;font-size:18px;font-weight:800;margin-top:12px}
+header{background:#075e54;color:#fff;padding:10px 14px 12px}.top{display:flex;align-items:center;gap:9px}.logo{width:34px;height:34px}.brand{font-size:21px;font-weight:800;flex:1}.brand span{color:#8ee6c3}
+.iconbtn{background:none;border:0;font-size:20px;color:#fff;padding:4px}.lang{background:#ffffff26;border-radius:18px;padding:5px 9px;font-size:14px}
+.avatar{width:38px;height:38px;border-radius:50%;background:#7e57c2;color:#fff;display:grid;place-items:center;font-weight:700;overflow:hidden;flex:none}.avatar img{width:100%;height:100%;object-fit:cover}
+h1{margin:6px 0 0;font-size:27px}main{padding:12px 14px 86px}.search{width:100%;padding:11px 14px;border:0;border-radius:12px;background:#1f2c34;color:inherit;font-size:16px}body.light .search{background:#f0f2f5}
+.momento{text-align:left;width:82px;margin:16px 0 10px;font-size:14px}.momento .wrap{position:relative;width:62px}.momento .avatar{width:62px;height:62px;font-size:24px;border:2px solid #00a884}.plus{position:absolute;right:-2px;bottom:-2px;background:#00c853;color:#fff;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-weight:800;border:2px solid #0b141a}
+.online{color:#00e676;font-weight:700}.row{display:flex;gap:12px;align-items:center;padding:11px 2px;border-bottom:1px solid #8884;cursor:pointer}.row .avatar{width:48px;height:48px}.row b{font-size:17px}.row small{display:block;opacity:.72;margin-top:2px}.time{margin-left:auto;opacity:.7;font-size:13px;align-self:flex-start}
+nav{position:fixed;left:0;right:0;bottom:0;background:#111b21;display:grid;grid-template-columns:repeat(4,1fr);padding:7px 4px;z-index:5}body.light nav{background:#fff;border-top:1px solid #ddd}
+nav button{background:none;border:0;color:#aebac1;font-size:13px;padding:4px}body.light nav button{color:#555}nav button svg{display:block;margin:0 auto 2px;width:25px;height:25px}nav button.act{color:#00e676;font-weight:700}nav button.act svg{background:#00a88455;border-radius:14px;padding:2px 10px;width:45px}
+.fab{position:fixed;right:16px;bottom:82px;background:#00a884;color:#fff;border:0;border-radius:24px;padding:12px 18px;font-size:16px;font-weight:700;z-index:6}
+.screen{display:none}.screen.on{display:block}.card{max-width:430px;margin:7vh auto;padding:24px}.card .logo{width:130px;height:130px;display:block;margin:auto}
+input{width:100%;padding:13px;margin:8px 0;border-radius:12px;border:1px solid #888;background:transparent;color:inherit;font-size:16px}
+.btn{width:100%;padding:13px;border:0;border-radius:24px;background:#00a884;color:#fff;font-size:16px;font-weight:700;margin-top:10px}
 #chat{position:fixed;inset:0;z-index:20;display:none;flex-direction:column;background:#0b141a}body.light #chat{background:#ece5dd}
-.chathead{background:#075e54;color:#fff;padding:12px;display:flex;align-items:center;gap:10px}.chathead b{flex:1;font-size:19px}
-#msgs{flex:1;overflow:auto;padding:14px}.msg{max-width:78%;padding:10px 13px;border-radius:12px;margin:7px 0;background:#1f2c34;width:fit-content;word-break:break-word}body.light .msg{background:#fff}.msg.mine{margin-left:auto;background:#005c4b;color:#fff}body.light .msg.mine{background:#d9fdd3;color:#111}
-.sendbar{display:flex;gap:8px;padding:10px;background:#111b21}body.light .sendbar{background:#f0f2f5}.sendbar input{margin:0;border-radius:26px}.sendbar button{border:0;border-radius:50%;width:52px;background:#00a884;color:#fff;font-size:22px;flex:none}
+.chathead{background:#075e54;color:#fff;padding:10px 12px;display:flex;align-items:center;gap:9px}.chathead b{flex:1;font-size:18px}
+#msgs{flex:1;overflow:auto;padding:14px}.msg{max-width:78%;padding:9px 12px;border-radius:12px;margin:7px 0;background:#1f2c34;width:fit-content;word-break:break-word}body.light .msg{background:#fff}.msg.mine{margin-left:auto;background:#005c4b;color:#fff}body.light .msg.mine{background:#d9fdd3;color:#111}
+.sendbar{display:flex;gap:8px;padding:9px;background:#111b21}body.light .sendbar{background:#f0f2f5}.sendbar input{margin:0;border-radius:24px}.sendbar button{border:0;border-radius:50%;width:48px;background:#00a884;color:#fff;font-size:20px;flex:none}
 #call{position:fixed;inset:0;background:#000;color:#fff;z-index:30;display:none;text-align:center}#remote{width:100%;height:70%;object-fit:cover;background:#222}#local{position:absolute;right:14px;top:14px;width:110px;height:150px;object-fit:cover;border-radius:14px}
-.callbtns{display:flex;justify-content:center;gap:24px;padding:18px}.callbtns button{width:64px;height:64px;border-radius:50%;border:0;font-size:27px}.hang{background:#e53935;color:#fff}.ok{background:#00c853;color:#fff}
-.empty{opacity:.75;text-align:center;margin-top:45px;font-size:17px}
+.callbtns{display:flex;justify-content:center;gap:24px;padding:18px}.callbtns button{width:62px;height:62px;border-radius:50%;border:0;font-size:26px}.hang{background:#e53935;color:#fff}.ok{background:#00c853;color:#fff}
+.empty{opacity:.72;text-align:center;margin-top:42px}
 </style></head><body>
 <div id="register" style="display:none"><div class="card">
-<svg class="logo" viewBox="0 0 100 100"><path d="M14 6h72a12 12 0 0 1 12 12v50a12 12 0 0 1-12 12H50L24 98V80H14A12 12 0 0 1 2 68V18A12 12 0 0 1 14 6z" fill="#1565c0"/><circle cx="38" cy="38" r="11" fill="#fff"/><circle cx="62" cy="42" r="9" fill="#ffca28"/><path d="M25 72c2-14 9-21 18-21 8 0 13 6 15 15" stroke="#fff" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M76 72c-1-11-7-17-15-17-7 0-12 5-14 13" stroke="#ffca28" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M50 24c-6-8-18-2-14 6 2 5 9 8 14 12 5-4 12-7 14-12 4-8-8-14-14-6z" fill="#ffca28"/></svg>
-<h2 style="text-align:center">Bienvenido a 【entity-FamApp¦canonical_name=FamApp】</h2><p style="text-align:center">Regístrate con tu número de teléfono</p>
+<svg class="logo" viewBox="0 0 100 100"><path d="M16 3h68a14 14 0 0 1 14 14v50a14 14 0 0 1-14 14H58c-3 6-8 11-16 16 2-6 2-11 1-16H16A14 14 0 0 1 2 67V17A14 14 0 0 1 16 3z" fill="#1565c0"/><circle cx="40" cy="35" r="12" fill="#fff"/><circle cx="63" cy="41" r="10" fill="#ffca28"/><path d="M24 72c1-16 8-25 18-25 7 0 12 4 15 11-8 3-15 3-20 0 4 8 12 12 22 12-7 6-24 7-35 2z" fill="#fff"/><path d="M78 72c0-14-6-22-15-22-6 0-11 4-13 10 7 3 13 3 18 0-4 7-11 11-20 11 6 6 21 6 30 1z" fill="#ffca28"/><path d="M57 15c-4-6-14-2-11 4 1 4 7 6 11 9 4-3 10-5 11-9 3-6-7-10-11-4z" fill="#ffca28"/></svg>
+<h2 style="text-align:center">Bienvenido</h2><p style="text-align:center">Regístrate con tu número de teléfono</p>
 <input id="rname" placeholder="Tu nombre"><input id="rphone" inputmode="tel" placeholder="Número completo con código del país">
 <button class="btn" onclick="register()">Registrarme</button></div></div>
 <div id="app" style="display:none">
 <header><div class="top">
-<svg class="logo" viewBox="0 0 100 100"><path d="M14 6h72a12 12 0 0 1 12 12v50a12 12 0 0 1-12 12H50L24 98V80H14A12 12 0 0 1 2 68V18A12 12 0 0 1 14 6z" fill="#1565c0"/><circle cx="38" cy="38" r="11" fill="#fff"/><circle cx="62" cy="42" r="9" fill="#ffca28"/><path d="M25 72c2-14 9-21 18-21 8 0 13 6 15 15" stroke="#fff" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M76 72c-1-11-7-17-15-17-7 0-12 5-14 13" stroke="#ffca28" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M50 24c-6-8-18-2-14 6 2 5 9 8 14 12 5-4 12-7 14-12 4-8-8-14-14-6z" fill="#ffca28"/></svg>
+<svg class="logo" viewBox="0 0 100 100"><path d="M16 3h68a14 14 0 0 1 14 14v50a14 14 0 0 1-14 14H58c-3 6-8 11-16 16 2-6 2-11 1-16H16A14 14 0 0 1 2 67V17A14 14 0 0 1 16 3z" fill="#1565c0"/><circle cx="40" cy="35" r="12" fill="#fff"/><circle cx="63" cy="41" r="10" fill="#ffca28"/><path d="M24 72c1-16 8-25 18-25 7 0 12 4 15 11-8 3-15 3-20 0 4 8 12 12 22 12-7 6-24 7-35 2z" fill="#fff"/><path d="M78 72c0-14-6-22-15-22-6 0-11 4-13 10 7 3 13 3 18 0-4 7-11 11-20 11 6 6 21 6 30 1z" fill="#ffca28"/><path d="M57 15c-4-6-14-2-11 4 1 4 7 6 11 9 4-3 10-5 11-9 3-6-7-10-11-4z" fill="#ffca28"/></svg>
 <div class="brand">Fam<span>App</span></div>
-<button class="iconbtn" id="theme" onclick="toggleTheme()">🌙</button>
-<button class="iconbtn" onclick="show('contactos')">💬</button>
+<button class="iconbtn" id="theme" onclick="toggleTheme()">☾</button>
+<span class="lang">◎ ES</span>
+<button class="iconbtn" onclick="show('contactos')">⚙</button>
+<button class="iconbtn" onclick="show('contactos')">✉</button>
 <div class="avatar" id="myAvatar" onclick="document.getElementById('photo').click()"></div>
 <input id="photo" type="file" accept="image/*" hidden onchange="setPhoto(this)">
 </div><h1 id="title">Chats</h1></header>
 <main>
-<section id="s-chats" class="screen on"><input class="search" placeholder="Buscar" oninput="renderChats(this.value)">
-<div class="momento" onclick="show('momentos')"><div class="avatar" id="momentAvatar"></div>Mi momento</div>
-<p><span class="online">En línea ahora:</span> <span id="onlineText">conectando</span></p><div id="chatList"></div></section>
+<section id="s-chats" class="screen on"><input class="search" placeholder="⌕  Buscar" oninput="renderChats(this.value)">
+<div class="momento" onclick="show('momentos')"><div class="wrap"><div class="avatar" id="momentAvatar"></div><span class="plus">+</span></div>Mi momento</div>
+<p>● <span class="online">En línea ahora:</span> <span id="onlineText">conectando</span></p><div id="chatList"></div></section>
 <section id="s-momentos" class="screen"><button class="btn" onclick="addMoment()">Publicar momento</button><div id="momentList"></div></section>
 <section id="s-llamadas" class="screen"><div id="callList"></div></section>
 <section id="s-contactos" class="screen"><input id="cname" placeholder="Nombre del contacto"><input id="cphone" inputmode="tel" placeholder="Su número completo"><button class="btn" onclick="addContact()">Guardar contacto</button><div id="contactList"></div></section>
 </main>
-<button class="fab" onclick="show('contactos')">Nueva</button>
+<button class="fab" onclick="show('contactos')">✉ Nueva</button>
 <nav>
-<button data-t="chats" class="act" onclick="show('chats')"><span>💬</span>Chats</button>
-<button data-t="momentos" onclick="show('momentos')"><span>◌</span>Momentos</button>
-<button data-t="llamadas" onclick="show('llamadas')"><span>📞</span>Llamadas</button>
-<button data-t="contactos" onclick="show('contactos')"><span>👥</span>Contactos</button>
+<button data-t="chats" class="act" onclick="show('chats')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/></svg>Chats</button>
+<button data-t="momentos" onclick="show('momentos')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="4 3"><circle cx="12" cy="12" r="9"/></svg>Momentos</button>
+<button data-t="llamadas" onclick="show('llamadas')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4h4l2 5-3 2a13 13 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>Llamadas</button>
+<button data-t="contactos" onclick="show('contactos')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5M16 5a3 3 0 0 1 0 6M18 15c2 1 3 3 3 5"/></svg>Contactos</button>
 </nav></div>
 <div id="chat"><div class="chathead"><button class="iconbtn" onclick="closeChat()">←</button><div class="avatar" id="chatAvatar"></div><b id="chatName"></b>
 <button class="iconbtn" onclick="startCall(false)">📞</button><button class="iconbtn" onclick="startCall(true)">🎥</button></div>
@@ -59,14 +62,14 @@ const $=id=>document.getElementById(id),clean=n=>n.replace(/[^0-9]/g,''),esc=s=>
 function save(){localStorage.famContacts=JSON.stringify(contacts);localStorage.famHistory=JSON.stringify(history);localStorage.famMoments=JSON.stringify(moments)}
 function avatarHTML(p){return p&&p.photo?'<img src="'+p.photo+'">':esc((p&&p.name||'?')[0].toUpperCase())}
 function register(){let name=$('rname').value.trim(),phone=clean($('rphone').value);if(!name||phone.length<8)return alert('Escribe tu nombre y tu número completo');me={name:name,phone:phone,photo:''};localStorage.famMe=JSON.stringify(me);start()}
-function start(){if(!me){$('register').style.display='block';$('app').style.display='none';return}$('register').style.display='none';$('app').style.display='block';if(localStorage.famTheme==='light'){document.body.classList.add('light');$('theme').textContent='☀️'}$('myAvatar').innerHTML=avatarHTML(me);$('momentAvatar').innerHTML=avatarHTML(me);renderAll();connect()}
-function toggleTheme(){let light=document.body.classList.toggle('light');localStorage.famTheme=light?'light':'dark';$('theme').textContent=light?'☀️':'🌙'}
+function start(){if(!me){$('register').style.display='block';$('app').style.display='none';return}$('register').style.display='none';$('app').style.display='block';if(localStorage.famTheme==='light'){document.body.classList.add('light');$('theme').textContent='☀'}$('myAvatar').innerHTML=avatarHTML(me);$('momentAvatar').innerHTML=avatarHTML(me);renderAll();connect()}
+function toggleTheme(){let light=document.body.classList.toggle('light');localStorage.famTheme=light?'light':'dark';$('theme').textContent=light?'☀':'☾'}
 function show(t){document.querySelectorAll('.screen').forEach(x=>x.classList.remove('on'));$('s-'+t).classList.add('on');document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('act',b.dataset.t===t));$('title').textContent=t[0].toUpperCase()+t.slice(1);renderAll()}
 function setPhoto(input){let f=input.files[0];if(!f)return;let r=new FileReader();r.onload=function(){me.photo=r.result;localStorage.famMe=JSON.stringify(me);$('myAvatar').innerHTML=avatarHTML(me);$('momentAvatar').innerHTML=avatarHTML(me);contacts.forEach(c=>sendTo(c.phone,{type:'profile',name:me.name,photo:me.photo}))};r.readAsDataURL(f)}
 function addContact(){let name=$('cname').value.trim(),phone=clean($('cphone').value);if(!name||phone.length<8)return alert('Escribe nombre y número completo');if(phone===me.phone)return alert('Ese es tu número');let c=contacts.find(x=>x.phone===phone);if(c)c.name=name;else contacts.push({name:name,phone:phone,photo:''});save();$('cname').value='';$('cphone').value='';renderAll();openChat(phone)}
 function renderAll(){renderChats('');renderContacts();renderMoments();renderCalls()}
-function lastMsg(phone){let h=history[phone]||[];return h.length?(h[h.length-1].kind==='voice'?'Voz':h[h.length-1].text):'Toca para escribir'}
-function renderChats(q){let list=contacts.filter(c=>c.name.toLowerCase().includes(q.toLowerCase()));$('chatList').innerHTML=list.length?list.map(c=>'<div class="row" onclick="openChat(\''+c.phone+'\')"><div class="avatar">'+avatarHTML(c)+'</div><div><b>'+esc(c.name)+'</b><small>'+esc(lastMsg(c.phone))+'</small></div></div>').join(''):'<p class="empty">Todavía no tienes contactos.<br>Toca Nueva y agrega un número.</p>'}
+function last(phone){let h=history[phone]||[];return h[h.length-1]}
+function renderChats(q){let list=contacts.filter(c=>c.name.toLowerCase().includes(q.toLowerCase()));$('chatList').innerHTML=list.length?list.map(c=>{let m=last(c.phone);return '<div class="row" onclick="openChat(\''+c.phone+'\')"><div class="avatar">'+avatarHTML(c)+'</div><div><b>'+esc(c.name)+'</b><small>'+(m?(m.mine?'✓ ':'')+esc(m.kind==='voice'?'Voz':m.text):'Toca para escribir')+'</small></div><span class="time">'+(m&&m.time?m.time:'')+'</span></div>'}).join(''):'<p class="empty">Todavía no tienes contactos.<br>Toca Nueva y agrega un número.</p>'}
 function renderContacts(){$('contactList').innerHTML=contacts.map(c=>'<div class="row" onclick="openChat(\''+c.phone+'\')"><div class="avatar">'+avatarHTML(c)+'</div><div><b>'+esc(c.name)+'</b><small>+'+c.phone+'</small></div></div>').join('')}
 function renderCalls(){$('callList').innerHTML=contacts.length?contacts.map(c=>'<div class="row"><div class="avatar">'+avatarHTML(c)+'</div><div style="flex:1"><b>'+esc(c.name)+'</b><small>+'+c.phone+'</small></div><button class="iconbtn" style="color:inherit" onclick="current=\''+c.phone+'\';startCall(false)">📞</button><button class="iconbtn" style="color:inherit" onclick="current=\''+c.phone+'\';startCall(true)">🎥</button></div>').join(''):'<p class="empty">Agrega un contacto para llamar.</p>'}
 function addMoment(){let t=prompt('Escribe tu momento');if(!t)return;moments.unshift({name:me.name,text:t});save();renderMoments();contacts.forEach(c=>sendTo(c.phone,{type:'moment',name:me.name,text:t}))}
@@ -74,7 +77,7 @@ function renderMoments(){$('momentList').innerHTML=moments.length?moments.map(m=
 function openChat(phone){current=phone;let c=contacts.find(x=>x.phone===phone);$('chatName').textContent=c.name;$('chatAvatar').innerHTML=avatarHTML(c);$('chat').style.display='flex';renderMsgs()}
 function closeChat(){$('chat').style.display='none';current=null;renderAll()}
 function renderMsgs(){let h=history[current]||[];$('msgs').innerHTML=h.map(m=>m.kind==='voice'?'<div class="msg '+(m.mine?'mine':'')+'"><audio controls src="'+m.data+'"></audio></div>':'<div class="msg '+(m.mine?'mine':'')+'">'+esc(m.text)+'</div>').join('');$('msgs').scrollTop=999999}
-function addMsg(phone,m){if(!history[phone])history[phone]=[];history[phone].push(m);save();if(current===phone)renderMsgs();renderChats('')}
+function addMsg(phone,m){m.time=new Date().toTimeString().slice(0,5);if(!history[phone])history[phone]=[];history[phone].push(m);save();if(current===phone)renderMsgs();renderChats('')}
 function connect(){if(client)return;client=mqtt.connect('wss://broker.emqx.io:8084/mqtt',{clientId:'fam_'+me.phone+'_'+Math.random().toString(16).slice(2)});client.on('connect',function(){client.subscribe('famapp2026/'+me.phone);$('onlineText').textContent='conectado'});client.on('offline',function(){$('onlineText').textContent='sin conexión'});client.on('message',function(topic,payload){try{receive(JSON.parse(payload.toString()))}catch(e){}})}
 function sendTo(phone,data){if(client&&client.connected){data.from=me.phone;client.publish('famapp2026/'+phone,JSON.stringify(data))}}
 function ensureContact(phone,name){let c=contacts.find(x=>x.phone===phone);if(!c){c={name:name||('+'+phone),phone:phone,photo:''};contacts.push(c)}return c}
