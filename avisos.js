@@ -5,6 +5,7 @@ const s=x=>u(new TextEncoder().encode(x));
 async function T(env){
   if(C&&Date.now()<E)return C;
   const a=JSON.parse(env.FIREBASE_KEY);
+  a.client_email=a.client_email||Object.values(a).find(x=>String(x).includes('@'));a.private_key=a.private_key||Object.values(a).find(x=>String(x).includes('PRIVATE KEY'));a.project_id=a.project_id||'famapp-ebd34';
   const n=Math.floor(Date.now()/1000);
   const h=s(JSON.stringify({alg:'RS256',typ:'JWT'}));
   const c=s(JSON.stringify({iss:a.client_email,scope:'https://www.googleapis.com/auth/firebase.messaging',aud:'https://oauth2.googleapis.com/token',iat:n,exp:n+3600}));
@@ -28,6 +29,7 @@ export default{
       if(new URL(q.url).searchParams.get('prueba'))d={para:'',de:'famApp',texto:'Prueba de aviso'};
       const para=String(d.para||'').replace(/\D/g,'');
       const a=JSON.parse(env.FIREBASE_KEY);
+      a.project_id='famapp-ebd34';
       const m={message:{topic:para?'famapp_'+para:'famapp_todos',notification:{title:String(d.de||'famApp').slice(0,60),body:String(d.texto||'Te enviaron un mensaje').slice(0,180)},android:{priority:'HIGH'},data:{ para: para } } };
       const r=await fetch('https://fcm.googleapis.com/v1/projects/'+a.project_id+'/messages:send',{method:'POST',headers:{Authorization:'Bearer '+await T(env),'Content-Type':'application/json'},body:JSON.stringify(m)});
       return new Response(await r.text(),{status:r.status,headers:{...o,'Content-Type':'application/json'}});
