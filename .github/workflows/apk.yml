@@ -1,5 +1,8 @@
 name: APK
-on: [push, workflow_dispatch]
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:
@@ -14,50 +17,50 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - run: npm install
-      - run: npm install @capacitor/local-notifications@^6.0.0
-      - run: rm -rf android
-      - run: npx cap add android
-      - run: npx cap sync android
-      - name: Icono sin bordes y permisos
+      - name: Capacitor
         run: |
-          pip install pillow -q
-          python3 << 'PY'
-          from PIL import Image, ImageDraw
-          import os, glob
-          def logo(s):
-              img=Image.new('RGBA',(s,s),(0,0,0,0))
-              d=ImageDraw.Draw(img);u=s/100
-              blue=(21,101,192,255);w=(255,255,255,255);y=(255,202,40,255)
-              d.rounded_rectangle([3*u,3*u,97*u,80*u],radius=15*u,fill=blue)
-              d.polygon([(40*u,78*u),(60*u,78*u),(42*u,98*u)],fill=blue)
-              d.ellipse([27*u,20*u,53*u,46*u],fill=w)
-              d.ellipse([52*u,28*u,74*u,50*u],fill=y)
-              d.arc([19*u,40*u,62*u,84*u],55,300,width=max(1,int(11*u)),fill=w)
-              d.arc([39*u,43*u,82*u,87*u],180,95,width=max(1,int(11*u)),fill=y)
-              d.ellipse([50*u,10*u,59*u,19*u],fill=y)
-              d.ellipse([57*u,10*u,66*u,19*u],fill=y)
-              d.polygon([(50*u,15*u),(66*u,15*u),(58*u,25*u)],fill=y)
-              return img
-          base='android/app/src/main/res'
-          for folder,size in {'mipmap-mdpi':48,'mipmap-hdpi':72,'mipmap-xhdpi':96,'mipmap-xxhdpi':144,'mipmap-xxxhdpi':192}.items():
-              p=os.path.join(base,folder);os.makedirs(p,exist_ok=True)
-              logo(size).save(os.path.join(p,'ic_launcher.png'))
-              logo(size).save(os.path.join(p,'ic_launcher_round.png'))
-              logo(size).save(os.path.join(p,'ic_launcher_foreground.png'))
-          for f in glob.glob(base+'/values/ic_launcher_background.xml'):
-              open(f,'w').write('<?xml version="1.0" encoding="utf-8"?><resources><color name="ic_launcher_background">#00000000</color></resources>')
-          os.makedirs(base+'/drawable',exist_ok=True)
-          logo(96).save(base+'/drawable/ic_stat_famapp.png')
-          m='android/app/src/main/AndroidManifest.xml';t=open(m).read()
-          perms=''.join(f'<uses-permission android:name="android.permission.{x}"/>\n' for x in ['POST_NOTIFICATIONS','CAMERA','RECORD_AUDIO','MODIFY_AUDIO_SETTINGS'])
-          if 'POST_NOTIFICATIONS' not in t:t=t.replace('</manifest>',perms+'</manifest>')
-          open(m,'w').write(t)
+          npm init -y
+          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/app
+          npx cap add android
+          npx cap sync android
+      - name: Firma fija
+        run: |
+          if [ ! -f famapp.keystore ]; then
+            keytool -genkeypair -keystore famapp.keystore -alias famapp -keyalg RSA -keysize 2048 -validity 10000 -storepass famapp123 -keypass famapp123 -dname "CN=famApp,O=famApp,C=BR"
+            git config user.name famApp
+            git config user.email famapp@famapp.app
+            git add famapp.keystore
+            git commit -m "firma fija [skip ci]"
+            git push origin HEAD:main
+          fi
+          cp famapp.keystore android/app/famapp.keystore
+          python3 - <<'PY'
+          import re,os
+          run=int(os.environ['GITHUB_RUN_NUMBER'])
+          p='android/app/build.gradle';s=open(p).read()
+          s=re.sub(r'versionCode \d+','versionCode %d'%(100+run),s)
+          s=re.sub(r'versionName "[^"]*"','versionName "1.%d"'%run,s)
+          s=s.replace('buildTypes {','signingConfigs { release { storeFile file("famapp.keystore"); storePassword "famapp123"; keyAlias "famapp"; keyPassword "famapp123" } }\n    buildTypes {',1)
+          s=s.replace('release {','release { signingConfig signingConfigs.release',1)
+          open(p,'w').write(s)
+          p='android/app/src/main/res/values/strings.xml';s=open(p).read()
+          s=re.sub(r'(<string name="app_name">)[^<]*',r'\1famApp',s)
+          s=re.sub(r'(<string name="title_activity_main">)[^<]*',r'\1famApp',s)
+          open(p,'w').write(s)
+          p='android/app/src/main/AndroidManifest.xml';s=open(p).read()
+          for perm in ['CAMERA','RECORD_AUDIO','MODIFY_AUDIO_SETTINGS','POST_NOTIFICATIONS']:
+              if perm not in s:
+                  s=s.replace('</manifest>','<uses-permission android:name="android.permission.%s"/></manifest>'%perm)
+          open(p,'w').write(s)
           PY
-      - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
-      - run: cp android/app/build/outputs/apk/debug/app-debug.apk famApp.apk
-      - uses: softprops/action-gh-release@v2
+      - name: Compilar
+        run: |
+          cd android
+          ./gradlew assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk ../famApp.apk
+      - name: Publicar
+        uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.${{ github.run_number }}
-          name: famApp APK
+          name: famApp v1.${{ github.run_number }}
           files: famApp.apk
