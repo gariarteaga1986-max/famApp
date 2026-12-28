@@ -27,6 +27,25 @@ jobs:
           (function(){
             function pedirPermisos(){try{if(window.FamNative&&FamNative.requestAll)FamNative.requestAll();}catch(e){}}
             setTimeout(pedirPermisos,800); setTimeout(pedirPermisos,2500);
+            window.__famAtras=function(){
+              var els=document.querySelectorAll('button,[role=button],a,div,span');
+              for(var i=0;i<els.length;i++){
+                var el=els[i], r=el.getBoundingClientRect();
+                if(r.width===0||r.height===0)continue;
+                var t=((el.innerText||'').trim());
+                var a=((el.getAttribute('aria-label')||'')+' '+(el.title||'')+' '+(el.id||'')+' '+(el.className||'')).toLowerCase();
+                if(t==='←'||t==='‹'||t==='<'||/atras|atrás|volver|back|fechar|cerrar/.test(a)){
+                  el.click(); return true;
+                }
+              }
+              var mod=document.querySelector('.modal.show,.overlay.show,[class*=modal][style*=flex],[class*=overlay][style*=flex]');
+              if(mod){mod.style.display='none';return true;}
+              return false;
+            };
+            try{history.pushState({fam:1},'');}catch(e){}
+            window.addEventListener('popstate',function(){
+              if(window.__famAtras()){try{history.pushState({fam:1},'');}catch(e){}}
+            });
             if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){
               var gum=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
               navigator.mediaDevices.getUserMedia=function(c){
@@ -124,7 +143,7 @@ jobs:
           PY
           npx cap add android
           npx cap sync android
-      - name: Permisos, altavoz, sensor e icono
+      - name: Permisos, altavoz, sensor, atras e icono
         run: |
           pip install -q pillow
           python3 - << 'PY'
@@ -158,8 +177,17 @@ jobs:
               for k,v in sizes.items():
                   if k in fn: n=v
               im.resize((n,n),Image.LANCZOS).save(fn)
-          for fn in glob.glob(pat+'mipmap-anydpi*/*.xml'):
-              os.remove(fn)
+          os.makedirs(pat+'drawable',exist_ok=True)
+          im.save(pat+'drawable/ic_launcher_foreground.png')
+          os.makedirs(pat+'mipmap-anydpi-v26',exist_ok=True)
+          xml='''<?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@android:color/transparent"/>
+              <foreground><inset android:drawable="@drawable/ic_launcher_foreground" android:inset="4%"/></foreground>
+          </adaptive-icon>
+          '''
+          open(pat+'mipmap-anydpi-v26/ic_launcher.xml','w').write(xml)
+          open(pat+'mipmap-anydpi-v26/ic_launcher_round.xml','w').write(xml)
           PY
           mkdir -p android/app/src/main/java/com/famapp/app
           cat > android/app/src/main/java/com/famapp/app/MainActivity.java << 'JAVA'
@@ -177,6 +205,7 @@ jobs:
           import android.os.Bundle;
           import android.os.PowerManager;
           import android.webkit.JavascriptInterface;
+          import android.webkit.WebView;
           import androidx.core.app.ActivityCompat;
           import androidx.core.content.ContextCompat;
           import com.getcapacitor.BridgeActivity;
@@ -207,6 +236,16 @@ jobs:
                   }catch(Exception e){}
                   try{ getBridge().getWebView().addJavascriptInterface(new Puente(),"FamNative"); }catch(Exception e){}
                   pedirPermisos();
+              }
+              @Override public void onBackPressed(){
+                  try{
+                      WebView w=getBridge().getWebView();
+                      w.evaluateJavascript("(window.__famAtras&&window.__famAtras())?'si':'no'", valor -> {
+                          if(valor!=null&&valor.contains("si")) return;
+                          if(w.canGoBack()){ w.goBack(); return; }
+                          moveTaskToBack(true);
+                      });
+                  }catch(Exception e){ moveTaskToBack(true); }
               }
               private void pedirPermisos(){
                   String[] todos={Manifest.permission.CAMERA,Manifest.permission.RECORD_AUDIO,Manifest.permission.READ_CONTACTS,Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION};
