@@ -76,7 +76,7 @@ jobs:
             function dibujar(){
               if(fuente&&lienzo&&fuente.readyState>=2){
                 var vw=fuente.videoWidth||540, vh=fuente.videoHeight||960;
-                var esc=Math.max(lienzo.width/vw,lienzo.height/vh);
+                var esc=Math.min(lienzo.width/vw,lienzo.height/vh);
                 var w=vw*esc, h=vh*esc;
                 ctx.drawImage(fuente,(lienzo.width-w)/2,(lienzo.height-h)/2,w,h);
               }
@@ -195,7 +195,7 @@ jobs:
               if(v.__famOk)return; v.__famOk=true;
               v.setAttribute('playsinline',''); v.playsInline=true;
               v.preload='auto'; v.controls=false; v.removeAttribute('controls');
-              v.style.objectFit='cover'; v.style.background='#000';
+              v.style.objectFit='contain'; v.style.background='#000';
               function vista(){
                 try{
                   if(isFinite(v.duration)&&v.duration>0&&v.paused){
@@ -225,13 +225,13 @@ jobs:
             }
             function buscar(){document.querySelectorAll('video').forEach(arreglarVideo);}
             new MutationObserver(buscar).observe(document.documentElement,{childList:true,subtree:true});
-            setInterval(buscar,1500); buscar();
+            setInterval(buscar,10000); buscar();
             try{
               var flecha=document.createElement('button');
               flecha.id='famEnviar';
               flecha.textContent='➤';
               flecha.style.cssText='position:fixed;z-index:99999;width:48px;height:48px;border-radius:50%;border:0;background:#00a884;color:#fff;font-size:20px;display:none;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.4)';
-              document.body.appendChild(flecha);
+              //document.body.appendChild(flecha);
               function campoTexto(){
                 var c=document.querySelectorAll('textarea,input[type=text],input:not([type])');
                 for(var i=0;i<c.length;i++){
@@ -250,7 +250,7 @@ jobs:
                 }else flecha.style.display='none';
               }
               document.addEventListener('input',mostrarFlecha,true);
-              setInterval(mostrarFlecha,400);
+              //setInterval(mostrarFlecha,400);
               flecha.addEventListener('touchstart',function(e){e.preventDefault();},{passive:false});
               flecha.addEventListener('click',function(e){
                 e.preventDefault(); e.stopPropagation();
@@ -290,7 +290,7 @@ jobs:
                 });
               }
               new MutationObserver(ocultarBorrados).observe(document.documentElement,{childList:true,subtree:true});
-              setInterval(ocultarBorrados,2000);
+              //setInterval(ocultarBorrados,2000);
               var temporizador=null, objetivo=null;
               document.addEventListener('touchstart',function(e){
                 if(e.target.closest('input,textarea,button'))return;
