@@ -274,7 +274,7 @@ if($('detail').style.display==='block'){$('detail').style.display='none';renderA
 if(cur){closeChat();return true}
 if(currentTab!=='chats'){tab('chats');return true}return false}
 function connect(){if(client)return;
-client=mqtt.connect('wss://broker.emqx.io:8084/mqtt',{clientId:'fam_'+S.me.phone+'_'+Math.random().toString(16).slice(2),keepalive:30,reconnectPeriod:2000});
+client=mqtt.connect('wss://broker.emqx.io:8084/mqtt',{clientId:'fam_'+String(S.me.phone).replace(/\D/g,''),clean:false,keepalive:30,reconnectPeriod:2000});
 client.on('connect',()=>{client.subscribe('famapp/'+S.me.phone+'/inbox',{qos:1});client.subscribe('famapp/presence/+');publishPresence();$('onlineTxt').textContent='● En línea'});
 client.on('offline',()=>$('onlineTxt').textContent='○ Sin conexión');
 client.on('message',(tp,p)=>{let d;try{d=JSON.parse(p)}catch(e){return}
@@ -665,12 +665,12 @@ async function setupPush(){
     }
     if(PN){
       try{await PN.requestPermissions()}catch(e){}
-      try{await PN.register()}catch(e){}
       PN.addListener('registration',function(tok){
         try{
           if(client&&client.connected&&miTel())client.publish('famapp/token/'+miTel(),JSON.stringify({phone:miTel(),token:tok.value}),{retain:true,qos:1});
         }catch(e){}
       });
+      try{await PN.register()}catch(e){}
     }
   }catch(e){}
 }
