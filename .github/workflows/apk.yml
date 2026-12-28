@@ -27,8 +27,8 @@ jobs:
           M=android/app/src/main/AndroidManifest.xml
           sed -i 's#</manifest>#<uses-permission android:name="android.permission.INTERNET"/><uses-permission android:name="android.permission.CAMERA"/><uses-permission android:name="android.permission.RECORD_AUDIO"/><uses-permission android:name="android.permission.POST_NOTIFICATIONS"/><uses-feature android:name="android.hardware.camera" android:required="false"/></manifest>#' $M
           sed -i 's/android:label="[^"]*"/android:label="famApp"/' $M
-          sed -i "s/versionCode [0-9]*/versionCode ${{ 【entity-github¦canonical_name=GitHub】.run_number }}/" android/app/build.gradle
-          sed -i "s/versionName \"[^\"]*\"/versionName \"1.0.${{ 【entity-github¦canonical_name=GitHub】.run_number }}\"/" android/app/build.gradle
+          sed -i "s/versionCode [0-9]*/versionCode $GITHUB_RUN_NUMBER/" android/app/build.gradle
+          sed -i "s/versionName \"[^\"]*\"/versionName \"1.0.$GITHUB_RUN_NUMBER\"/" android/app/build.gradle
           pip install --quiet pillow
           python3 - << 'PY'
           from PIL import Image, ImageDraw
@@ -55,8 +55,8 @@ jobs:
         run: |
           if [ ! -f famapp.keystore ]; then
             keytool -genkeypair -v -keystore famapp.keystore -alias famapp -keyalg RSA -keysize 2048 -validity 10000 -storepass famapp123 -keypass famapp123 -dname "CN=famApp"
-            git config user.name github-actions
-            git config user.email actions@github.com
+            git config user.name actions
+            git config user.email actions@example.com
             git add famapp.keystore
             git commit -m "Firma fija" || true
             git push || true
@@ -70,5 +70,5 @@ jobs:
           $BT/apksigner sign --ks famapp.keystore --ks-pass pass:famapp123 --key-pass pass:famapp123 --out famApp.apk app-unsigned.apk
       - name: Publicar
         env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release create "v1.0.${{ github.run_number }}" famApp.apk --title "famApp 1.0.${{ github.run_number }}" --notes "famApp"
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release create "v1.0.$GITHUB_RUN_NUMBER" famApp.apk --title "famApp 1.0.$GITHUB_RUN_NUMBER" --notes "famApp"
