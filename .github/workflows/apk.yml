@@ -2,11 +2,10 @@ name: APK
 on:
   push:
     branches: [main]
-  workflow_dispatch:
 permissions:
   contents: write
 jobs:
-  build:
+  construir:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -20,47 +19,55 @@ jobs:
       - name: Capacitor
         run: |
           npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/app
+          npm i @capacitor/core@^6.0.0 @capacitor/android@^6.0.0 @capacitor/app@^6.0.0
+          npm i -D @capacitor/cli@^6.0.0
+          echo '{"appId":"com.famapp.app","appName":"famApp","webDir":"www"}' > capacitor.config.json
           npx cap add android
           npx cap sync android
+          M=android/app/src/main/AndroidManifest.xml
+          sed -i 's#</manifest>#<uses-permission android:name="android.permission.INTERNET"/><uses-permission android:name="android.permission.CAMERA"/><uses-permission android:name="android.permission.RECORD_AUDIO"/><uses-permission android:name="android.permission.POST_NOTIFICATIONS"/><uses-feature android:name="android.hardware.camera" android:required="false"/></manifest>#' $M
+          sed -i 's/android:label="[^"]*"/android:label="famApp"/' $M
+          sed -i "s/versionCode [0-9]*/versionCode ${{ github.run_number }}/" android/app/build.gradle
+          sed -i "s/versionName \"[^\"]*\"/versionName \"1.0.${{ github.run_number }}\"/" android/app/build.gradle
+          python3 - << 'PY'
+          from PIL import Image, ImageDraw
+          import os, glob
+          im=Image.new('RGBA',(512,512),(0,0,0,0)); d=ImageDraw.Draw(im)
+          d.rounded_rectangle([36,36,476,420],90,fill=(30,136,229,255))
+          d.polygon([(110,400),(90,500),(230,420)],fill=(30,136,229,255))
+          d.ellipse([150,170,240,260],fill=(255,255,255,255))
+          d.ellipse([272,170,362,260],fill=(255,213,79,255))
+          d.rounded_rectangle([140,255,250,390],45,fill=(255,255,255,255))
+          d.rounded_rectangle([262,255,372,390],45,fill=(255,213,79,255))
+          d.arc([165,240,347,370],20,160,fill=(30,136,229,255),width=22)
+          d.ellipse([330,78,382,130],fill=(229,57,53,255))
+          d.ellipse([368,78,420,130],fill=(229,57,53,255))
+          d.polygon([(332,112),(418,112),(375,172)],fill=(229,57,53,255))
+          for f in glob.glob('android/app/src/main/res/mipmap-*/ic_launcher*.png'):
+              s={'mdpi':48,'hdpi':72,'xhdpi':96,'xxhdpi':144,'xxxhdpi':192}
+              n=next((v for k,v in s.items() if k in f),192)
+              im.resize((n,n)).save(f)
+          for f in glob.glob('android/app/src/main/res/mipmap-*/ic_launcher*.xml'):
+              os.remove(f)
+          PY
       - name: Firma fija
         run: |
           if [ ! -f famapp.keystore ]; then
-            keytool -genkeypair -keystore famapp.keystore -alias famapp -keyalg RSA -keysize 2048 -validity 10000 -storepass famapp123 -keypass famapp123 -dname "CN=famApp,O=famApp,C=BR"
-            git config user.name famApp
-            git config user.email famapp@famapp.app
+            keytool -genkeypair -v -keystore famapp.keystore -alias famapp -keyalg RSA -keysize 2048 -validity 10000 -storepass famapp123 -keypass famapp123 -dname "CN=famApp"
+            git config user.name github-actions
+            git config user.email actions@github.com
             git add famapp.keystore
-            git commit -m "firma fija [skip ci]"
-            git push origin HEAD:main
+            git commit -m "Firma fija" || true
+            git push || true
           fi
-          cp famapp.keystore android/app/famapp.keystore
-          python3 - <<'PY'
-          import re,os
-          run=int(os.environ['GITHUB_RUN_NUMBER'])
-          p='android/app/build.gradle';s=open(p).read()
-          s=re.sub(r'versionCode \d+','versionCode %d'%(100+run),s)
-          s=re.sub(r'versionName "[^"]*"','versionName "1.%d"'%run,s)
-          s=s.replace('buildTypes {','signingConfigs { release { storeFile file("famapp.keystore"); storePassword "famapp123"; keyAlias "famapp"; keyPassword "famapp123" } }\n    buildTypes {',1)
-          s=s.replace('release {','release { signingConfig signingConfigs.release',1)
-          open(p,'w').write(s)
-          p='android/app/src/main/res/values/strings.xml';s=open(p).read()
-          s=re.sub(r'(<string name="app_name">)[^<]*',r'\1famApp',s)
-          s=re.sub(r'(<string name="title_activity_main">)[^<]*',r'\1famApp',s)
-          open(p,'w').write(s)
-          p='android/app/src/main/AndroidManifest.xml';s=open(p).read()
-          for perm in ['CAMERA','RECORD_AUDIO','MODIFY_AUDIO_SETTINGS','POST_NOTIFICATIONS']:
-              if perm not in s:
-                  s=s.replace('</manifest>','<uses-permission android:name="android.permission.%s"/></manifest>'%perm)
-          open(p,'w').write(s)
-          PY
       - name: Compilar
         run: |
-          cd android
-          ./gradlew assembleRelease
-          cp app/build/outputs/apk/release/app-release.apk ../famApp.apk
+          cd android && ./gradlew assembleDebug
+          cd ..
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          $BT/zipalign -f 4 android/app/build/outputs/apk/debug/app-debug.apk app-unsigned.apk
+          $BT/apksigner sign --ks famapp.keystore --ks-pass pass:famapp123 --key-pass pass:famapp123 --out famApp.apk app-unsigned.apk
       - name: Publicar
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v1.${{ github.run_number }}
-          name: famApp v1.${{ github.run_number }}
-          files: famApp.apk
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v1.0.${{ github.run_number }}" famApp.apk --title "famApp 1.0.${{ github.run_number }}" --notes "famApp"
