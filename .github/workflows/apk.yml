@@ -22,20 +22,104 @@ jobs:
           npm i @capacitor/core@^6.0.0 @capacitor/android@^6.0.0
           npm i -D @capacitor/cli@^6.0.0
           echo '{"appId":"com.famapp.app","appName":"famApp","webDir":"www"}' > capacitor.config.json
+          cat > patch.js << 'JS'
+          <script>
+          (function(){
+           if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){
+            var gum=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+            navigator.mediaDevices.getUserMedia=function(c){
+             try{
+              if(c&&c.video){
+               var v=(typeof c.video==='object')?c.video:{};
+               v.width={ideal:1280};v.height={ideal:720};
+               v.frameRate={ideal:30,max:30};c.video=v;
+              }
+              if(c&&c.audio&&typeof c.audio==='object'){
+               c.audio.echoCancellation=true;
+               c.audio.noiseSuppression=true;
+               c.audio.autoGainControl=true;
+              }
+             }catch(e){}
+             return gum(c);
+            };
+           }
+           var spk=true;
+           function setSpk(on){
+            spk=on;
+            try{if(window.FamAudio)FamAudio.setSpeaker(on);}catch(e){}
+           }
+           document.addEventListener('click',function(e){
+            var b=e.target.closest?e.target.closest('button,[role=button],div,span'):null;
+            if(!b)return;
+            var t=((b.getAttribute&&((b.getAttribute('aria-label')||'')+' '+(b.getAttribute('title')||'')))+' '+(b.id||'')+' '+(b.className||'')+' '+(b.textContent||'')).toLowerCase();
+            if(/altavoz|speaker|avoz|alto.falante/.test(t)&&t.length<80)setSpk(!spk);
+           },true);
+           function fixVideo(v){
+            if(v.dataset.famfix)return;v.dataset.famfix='1';
+            v.preload='metadata';v.playsInline=true;
+            function show(){
+             try{
+              if(v.paused&&v.currentTime<0.05&&v.duration>0.2)v.currentTime=0.1;
+             }catch(e){}
+            }
+            v.addEventListener('loadedmetadata',show);
+            v.addEventListener('loadeddata',show);
+            v.addEventListener('seeked',function(){
+             try{
+              if(v.poster||!v.videoWidth)return;
+              var c=document.createElement('canvas');
+              c.width=v.videoWidth;c.height=v.videoHeight;
+              c.getContext('2d').drawImage(v,0,0);
+              v.poster=c.toDataURL('image/jpeg',0.8);
+             }catch(e){}
+            });
+            show();
+            var p=v.parentElement;
+            if(p){
+             p.querySelectorAll('*').forEach(function(el){
+              if(el===v||el.tagName==='VIDEO')return;
+              var tx=(el.textContent||'').trim();
+              if(tx==='\u25b6'||tx==='\u25b6\ufe0f'||tx==='\u25ba'){
+               el.style.fontSize='26px';el.style.opacity='0.85';
+              }
+             });
+            }
+           }
+           function scan(){
+            document.querySelectorAll('video').forEach(fixVideo);
+           }
+           new MutationObserver(scan).observe(
+            document.documentElement,{childList:true,subtree:true});
+           setInterval(scan,1500);scan();
+          })();
+          </script>
+          JS
           python3 - << 'PY'
-          import base64
-          p='www/index.html'; s=open(p,encoding='utf-8').read()
-          js=base64.b64decode('[STRIPPED 2496 bytes]').decode()
+          p='www/index.html'
+          s=open(p,encoding='utf-8').read()
+          js=open('patch.js',encoding='utf-8').read()
           if 'FamAudio' not in s:
-              s=s.replace('</body>',js+'</body>') if '</body>' in s else s+js
+              if '</body>' in s:
+                  s=s.replace('</body>',js+'</body>')
+              else:
+                  s=s+js
               open(p,'w',encoding='utf-8').write(s)
           PY
           npx cap add android
           npx cap sync android
           python3 - << 'PY'
-          p='android/app/src/main/AndroidManifest.xml'; s=open(p).read()
-          perms=['INTERNET','CAMERA','RECORD_AUDIO','POST_NOTIFICATIONS','READ_CONTACTS','ACCESS_FINE_LOCATION','ACCESS_COARSE_LOCATION','MODIFY_AUDIO_SETTINGS','VIBRATE','WAKE_LOCK']
-          add=''.join(f'<uses-permission android:name="android.permission.{x}"/>' for x in perms if x not in s)
+          p='android/app/src/main/AndroidManifest.xml'
+          s=open(p).read()
+          perms=['INTERNET','CAMERA','RECORD_AUDIO',
+          'POST_NOTIFICATIONS','READ_CONTACTS',
+          'ACCESS_FINE_LOCATION','ACCESS_COARSE_LOCATION',
+          'MODIFY_AUDIO_SETTINGS','VIBRATE','WAKE_LOCK']
+          add=''
+          for x in perms:
+              if x not in s:
+                  add+='<uses-permission '
+                  add+='android:name="android.permission.'
+                  add+=x+'"/>'
           s=s.replace('</manifest>',add+'</manifest>')
           open(p,'w').write(s)
           PY
@@ -59,26 +143,53 @@ jobs:
           import java.util.List;
           public class MainActivity extends BridgeActivity {
             public class FamAudio {
-              @JavascriptInterface public void setSpeaker(final boolean on) {
-                runOnUiThread(new Runnable(){ public void run(){
-                  AudioManager am=(AudioManager)getSystemService(Context.AUDIO_SERVICE);
-                  if(am!=null){ am.setMode(AudioManager.MODE_IN_COMMUNICATION); am.setSpeakerphoneOn(on); }
-                }});
+              @JavascriptInterface
+              public void setSpeaker(final boolean on) {
+                runOnUiThread(new Runnable(){
+                  public void run(){
+                    AudioManager am=(AudioManager)
+                      getSystemService(Context.AUDIO_SERVICE);
+                    if(am!=null){
+                      am.setMode(
+                        AudioManager.MODE_IN_COMMUNICATION);
+                      am.setSpeakerphoneOn(on);
+                    }
+                  }
+                });
               }
             }
             @Override public void onCreate(Bundle s) {
               super.onCreate(s);
               if (Build.VERSION.SDK_INT >= 23) {
-                String[] all = new String[]{Manifest.permission.CAMERA,Manifest.permission.RECORD_AUDIO,Manifest.permission.READ_CONTACTS,Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION,"android.permission.POST_NOTIFICATIONS"};
+                String[] all = new String[]{
+                  Manifest.permission.CAMERA,
+                  Manifest.permission.RECORD_AUDIO,
+                  Manifest.permission.READ_CONTACTS,
+                  Manifest.permission.ACCESS_FINE_LOCATION,
+                  Manifest.permission.ACCESS_COARSE_LOCATION,
+                  "android.permission.POST_NOTIFICATIONS"};
                 List<String> missing = new ArrayList<>();
-                for (String p : all) { if (checkSelfPermission(p) != PackageManager.PERMISSION_GRANTED) missing.add(p); }
-                if (!missing.isEmpty()) requestPermissions(missing.toArray(new String[0]), 1);
+                for (String p : all) {
+                  if (checkSelfPermission(p)
+                      != PackageManager.PERMISSION_GRANTED)
+                    missing.add(p);
+                }
+                if (!missing.isEmpty())
+                  requestPermissions(
+                    missing.toArray(new String[0]), 1);
               }
-              getBridge().getWebView().getSettings().setJavaScriptEnabled(true);
-              getBridge().getWebView().addJavascriptInterface(new FamAudio(), "FamAudio");
-              getBridge().getWebView().setWebChromeClient(new BridgeWebChromeClient(getBridge()) {
-                @Override public void onPermissionRequest(final PermissionRequest r) { r.grant(r.getResources()); }
-              });
+              getBridge().getWebView().getSettings()
+                .setJavaScriptEnabled(true);
+              getBridge().getWebView()
+                .addJavascriptInterface(
+                  new FamAudio(), "FamAudio");
+              getBridge().getWebView().setWebChromeClient(
+                new BridgeWebChromeClient(getBridge()) {
+                  @Override public void onPermissionRequest(
+                      final PermissionRequest r) {
+                    r.grant(r.getResources());
+                  }
+                });
             }
           }
           JAVA
@@ -86,19 +197,34 @@ jobs:
           python3 - << 'PY'
           from PIL import Image, ImageDraw, ImageFont
           import os, glob
-          im=Image.new('RGB',(512,512),(7,94,84)); d=ImageDraw.Draw(im)
+          im=Image.new('RGB',(512,512),(7,94,84))
+          d=ImageDraw.Draw(im)
           for y in range(512):
-              d.line([(0,y),(512,y)],fill=(7+int(20*y/512),94+int(40*y/512),84+int(30*y/512)))
-          d.rounded_rectangle([76,86,436,386],72,fill=(255,255,255))
-          d.polygon([(150,380),(128,468),(248,386)],fill=(255,255,255))
-          try: f=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',230)
-          except: f=ImageFont.load_default()
-          d.text((256,236),'f',font=f,fill=(7,94,84),anchor='mm')
-          for fn in glob.glob('android/app/src/main/res/mipmap-*/ic_launcher*.png'):
-              sizes={'mdpi':48,'hdpi':72,'xhdpi':96,'xxhdpi':144,'xxxhdpi':192}
-              n=next((v for k,v in sizes.items() if k in fn),192)
+              c=(7+int(20*y/512),94+int(40*y/512),
+                 84+int(30*y/512))
+              d.line([(0,y),(512,y)],fill=c)
+          d.rounded_rectangle([76,86,436,386],72,
+                              fill=(255,255,255))
+          d.polygon([(150,380),(128,468),(248,386)],
+                    fill=(255,255,255))
+          try:
+              f=ImageFont.truetype(
+                '/usr/share/fonts/truetype/dejavu/'
+                'DejaVuSans-Bold.ttf',230)
+          except:
+              f=ImageFont.load_default()
+          d.text((256,236),'f',font=f,
+                 fill=(7,94,84),anchor='mm')
+          sizes={'mdpi':48,'hdpi':72,'xhdpi':96,
+                 'xxhdpi':144,'xxxhdpi':192}
+          pat='android/app/src/main/res/'
+          for fn in glob.glob(pat+'mipmap-*/ic_launcher*.png'):
+              n=192
+              for k,v in sizes.items():
+                  if k in fn:
+                      n=v
               im.resize((n,n)).save(fn)
-          for fn in glob.glob('android/app/src/main/res/mipmap-anydpi*/*.xml'):
+          for fn in glob.glob(pat+'mipmap-anydpi*/*.xml'):
               os.remove(fn)
           PY
       - name: Firma fija
