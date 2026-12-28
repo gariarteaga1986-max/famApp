@@ -511,7 +511,27 @@ jobs:
               @Override public void onAccuracyChanged(Sensor s,int a){}
           }
           JAVA
-      - name: Firma fija
+            - name: Firebase
+        run: |
+          cp google-services.json android/app/google-services.json
+          python3 - <<'PY'
+          import re
+          p='android/build.gradle'; s=open(p).read()
+          if 'google-services' not in s:
+              s=re.sub(r"(classpath[^\n]*gradle[^\n]*\n)", r"\1        classpath 'com.google.gms:google-services:4.4.2'\n", s, count=1)
+              open(p,'w').write(s)
+          p='android/app/build.gradle'; s=open(p).read()
+          if 'firebase-messaging' not in s:
+              s+="\ndependencies {\n    implementation platform('com.google.firebase:firebase-bom:33.7.0')\n    implementation 'com.google.firebase:firebase-messaging'\n}\napply plugin: 'com.google.gms.google-services'\n"
+              open(p,'w').write(s)
+          p='android/app/src/main/AndroidManifest.xml'; s=open(p).read()
+          if 'default_notification_icon' not in s:
+              meta='<meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@mipmap/ic_launcher"/><meta-data android:name="com.google.firebase.messaging.default_notification_color" android:resource="@color/ic_launcher_background"/>'
+              s=s.replace('</application>', meta+'</application>')
+              open(p,'w').write(s)
+          print('Firebase listo')
+          PY
+          - name: Firma fija
         run: |
           if [ ! -f famapp.keystore ]; then
             keytool -genkeypair -v -keystore famapp.keystore -alias famapp -keyalg RSA -keysize 2048 -validity 10000 -storepass famapp123 -keypass famapp123 -dname "CN=famApp"
