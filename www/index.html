@@ -1,6 +1,6 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-<title>famApp</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<title>【entity-famApp¦canonical_name=famApp】</title>
 <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
 <style>
 :root{--bg:#0b141a;--panel:#111b21;--panel2:#202c33;--text:#e9edef;--sub:#8696a0;--line:#1f2c34;--green:#00a884}
@@ -61,7 +61,6 @@ nav button span{display:block}nav button.on{color:#00c853}
 .switch.on{background:var(--green)}.switch.on:after{left:24px}
 #viewer{position:fixed;inset:0;background:#000;z-index:60;display:none;flex-direction:column}
 #viewer img{flex:1;width:100%;height:0;object-fit:contain}
-/* Vídeo nota */
 #vnote{position:fixed;inset:0;background:#111;z-index:66;display:none;color:#fff}
 .vn-top{display:flex;align-items:center;padding:54px 22px 0}
 .vn-top button{background:none;border:0;color:#fff;font-size:30px}
@@ -97,14 +96,21 @@ nav button span{display:block}nav button.on{color:#00c853}
 #keypadNum{min-height:26px;font-size:20px;letter-spacing:2px;text-align:center}
 select{width:100%;padding:13px;border:0;border-radius:12px;background:var(--panel);margin:8px 0}
 label.file{display:block;background:var(--panel);border-radius:12px;padding:14px;margin:10px 0;text-align:center}
+:root{--vvh:100dvh;--kb:0px}
+html,body{height:var(--vvh);overflow:hidden}
+#chat{height:var(--vvh);bottom:auto}
+.sendbar{flex:none;transform:translateY(calc(-1 * var(--kb)));position:relative;z-index:30;padding-bottom:max(8px,env(safe-area-inset-bottom))}
+#msgs{padding-bottom:calc(14px + var(--kb))}
+#micBtn{font-size:22px}
+.sheet{max-height:calc(var(--vvh) - 20px);bottom:var(--kb)}
+#contactForm{align-items:flex-start!important;padding-top:56px;overflow:auto}
+#contactForm>div{border-radius:24px!important;margin:0 12px;width:calc(100% - 24px)!important}
 </style></head><body>
-
 <div id="register" style="display:none"><div class="card">
 <svg class="logo" viewBox="0 0 100 100"><path d="M50 4C25 4 6 22 6 44c0 12 6 23 16 30L18 92l20-9c4 1 8 2 12 2 25 0 44-18 44-41S75 4 50 4z" fill="#1e88e5"/><text x="50" y="58" font-size="34" text-anchor="middle">🫂</text><text x="68" y="28" font-size="17">❤️</text></svg>
 <h2>Bienvenido a famApp</h2><p style="color:var(--sub)">Regístrate con tu número</p>
 <input id="rname" placeholder="Tu nombre"><input id="rphone" placeholder="Tu número" inputmode="tel">
 <button class="btn" onclick="register()">Registrarme</button></div></div>
-
 <div id="app" style="display:none">
 <header><div class="top"><h1 id="title">famApp</h1>
 <button class="iconbtn" data-ic="gear" onclick="openSettings()"></button>
@@ -113,7 +119,7 @@ label.file{display:block;background:var(--panel);border-radius:12px;padding:14px
 <div class="search"><span data-ic="search"></span> <input id="q" placeholder="Buscar" oninput="renderChats()"></div>
 <main><button class="momento" onclick="viewMyPhoto()"><span id="momentAvatar"></span><b id="myMoment">Mi momento</b><span class="online" id="onlineTxt">● En línea</span></button>
 <div id="chatList"></div></main>
-<button class="fab" data-ic="chat" onclick="newContact()"></button></section>
+<button class="fab" onclick="newContact()" style="width:auto;padding:0 18px;font-size:16px;font-weight:700;color:#fff">＋ Contacto</button></section>
 <section id="tab-momentos" class="screen"><main>
 <button class="btn" onclick="postMoment()">＋ Publicar momento</button><div id="momentList"></div></main></section>
 <section id="tab-llamadas" class="screen"><main><div id="callList"></div></main></section>
@@ -124,7 +130,6 @@ label.file{display:block;background:var(--panel);border-radius:12px;padding:14px
 <button id="nav-llamadas" onclick="tab('llamadas')"><span data-ic="phone"></span>Llamadas</button>
 <button id="nav-ajustes" onclick="tab('ajustes')"><span data-ic="gear"></span>Ajustes</button>
 </nav></div>
-
 <div id="chat">
 <div class="chathead"><span id="chatAvatar" onclick="contactOptions(cur)"></span>
 <div class="grow" onclick="contactOptions(cur)"><b id="chatName"></b><div class="sub" id="chatSub"></div></div>
@@ -133,28 +138,24 @@ label.file{display:block;background:var(--panel);border-radius:12px;padding:14px
 <div id="msgs"></div><div id="emojiPanel" class="panel"></div>
 <div class="sendbar">
 <button class="round" data-ic="smile" onclick="togglePanel('emoji')"></button>
-<input id="text" placeholder="Escribe un mensaje" onkeydown="if(event.key==='Enter')sendText()">
+<input id="text" placeholder="Escribe un mensaje" oninput="updateMicBtn()" onkeydown="if(event.key==='Enter')sendText()">
 <button class="round" data-ic="plus" onclick="sheet('attach',true)"></button>
 <button class="round green" id="micBtn" data-ic="mic" onclick="micAction()"></button>
 </div></div>
-
 <div id="attach" class="sheet"><div class="grid" id="attachGrid"></div>
 <br><button class="btn" onclick="sheet('attach',false)">Cerrar</button></div>
 <div id="contactSheet" class="sheet"></div><div id="detail"></div>
-
 <div id="viewer"><div class="dhead"><span style="flex:1">Foto de perfil</span></div>
 <img id="viewerImg"><div style="padding:16px"><button class="btn" onclick="changePhoto()">Cambiar foto</button></div></div>
-
 <div id="vnote">
 <div class="vn-top"><button onclick="cancelVNote()">✕</button><div id="vnTimer">0:00</div><span style="width:30px"></span></div>
 <div class="vn-circle"><video id="vnVideo" autoplay playsinline muted></video></div>
-<div class="vn-bottom">
+<div id="vnFallback" style="display:none;flex-direction:column;align-items:center;gap:16px;padding:24px;text-align:center;color:#fff"><p style="font-size:17px">Aquí la cámara directa está bloqueada.<br>Toca el botón, grabas el vídeo y se envía como nota de vídeo.</p><label for="vnPick" style="background:var(--green);color:#fff;font-size:18px;font-weight:700;padding:16px 26px;border-radius:28px">🎥 Grabar vídeo nota</label></div><div class="vn-bottom">
 <button data-ic="flip" onclick="flipVNote()"></button>
 <button data-ic="trash" id="vnTrash" onclick="cancelVNote()" style="visibility:hidden"></button>
 <button class="stop" id="vnStop" onclick="stopVNote()"><span style="display:block;width:22px;height:22px;background:#fff;border-radius:5px;margin:auto"></span></button>
 <button class="send" id="vnSend" data-ic="send" onclick="sendVNote()"></button>
 </div></div>
-
 <div id="call">
 <video id="remoteVideo" autoplay playsinline></video>
 <video id="localVideo" autoplay playsinline muted></video>
@@ -166,8 +167,14 @@ label.file{display:block;background:var(--panel);border-radius:12px;padding:14px
 <button data-ic="keypad" onclick="toggleKeypad()"></button></div>
 <div id="keypad"><div id="keypadNum"></div><div class="keys" id="keys"></div></div>
 <div id="callBtns"></div></div>
-
-<input type="file" id="filePick" hidden>
+<div id="camApp" style="position:fixed;inset:0;background:#000;z-index:70;display:none;color:#fff">
+<video id="camVideo" autoplay playsinline muted style="width:100%;height:100%;object-fit:contain;background:#000"></video>
+<div style="position:absolute;top:44px;left:20px;right:20px;display:flex;justify-content:space-between"><button onclick="closeCamApp()" style="background:rgba(0,0,0,.4);border:0;color:#fff;font-size:28px;border-radius:50%;width:48px;height:48px">✕</button>
+<button onclick="flipCamApp()" style="background:rgba(0,0,0,.4);border:0;color:#fff;font-size:22px;border-radius:50%;width:48px;height:48px">⇄</button></div>
+<div style="position:absolute;left:0;right:0;bottom:42px;text-align:center">
+<input id="camZoom" type="range" min="1" max="3" step="0.1" value="1" oninput="setCamZoom(this.value)" style="width:55%;display:block;margin:0 auto 18px">
+<button onclick="takePhoto()" style="width:74px;height:74px;border-radius:50%;border:5px solid #fff;background:transparent"></button></div></div>
+<div id="contactForm" style="position:fixed;inset:0;height:var(--vvh);background:rgba(0,0,0,.65);z-index:80;display:none"><div style="background:var(--panel2);padding:22px"><h2 style="margin:0 0 16px">Nuevo contacto</h2><input id="ncName" placeholder="Nombre" style="width:100%;padding:15px;margin:6px 0;border:0;border-radius:14px;background:var(--panel);font-size:17px"><input id="ncPhone" placeholder="Número completo. Ej: 5595984122618" inputmode="tel" style="width:100%;padding:15px;margin:6px 0 14px;border:0;border-radius:14px;background:var(--panel);font-size:17px"><button class="btn" onclick="saveNewContact()">Guardar y abrir chat</button><button class="btn" onclick="addSelfTest()" style="background:var(--panel);color:var(--text);margin-top:10px">Agregarme a mí para probar</button><button class="btn" onclick="closeContactForm()" style="background:none;color:var(--sub);margin-top:6px">Cancelar</button></div></div><div id="askBox" style="position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:90;display:none;align-items:center;justify-content:center"><div style="background:var(--panel2);border-radius:20px;padding:22px;margin:20px;width:100%;max-width:340px;text-align:center"><p id="askTxt" style="font-size:17px;margin:4px 0 18px"></p><button class="btn" id="askYes" style="background:#d32f2f">Sí, borrar</button><button class="btn" onclick="askClose()" style="background:var(--panel);color:var(--text);margin-top:10px">Cancelar</button></div></div><input type="file" id="vnPick" accept="video/*" capture="user" hidden><input type="file" id="filePick" hidden>
 <input type="file" id="camPick" accept="image/*" capture="environment" hidden>
 <script>
 const PATHS={
@@ -334,9 +341,10 @@ let arch=S.contacts.filter(c=>c.archived);
 $('chatList').innerHTML=(arch.length?`<div class="sub" style="padding:10px 2px">Archivados (${arch.length})</div>`+arch.map(c=>chatRow(c)).join(''):'')+
 (list.length?list.map(c=>chatRow(c,`<div class="sub">${presence[c.phone]&&presence[c.phone].online?'En línea · ':''}${esc(preview(lastMsg(c.phone)))}</div>`)).join('')
 :'<div class="empty">Todavía no tienes contactos.<br>Toca el botón y agrega el primero.</div>')}
-function newContact(){let name=prompt('Nombre');if(!name)return;
-let phone=digits(prompt('Número'));if(phone.length<7)return alert('Número');
-ensureC(phone,name);save();renderChats();openChat(phone)}
+function newContact(){$('contactForm').style.display='flex'}
+function closeContactForm(){$('contactForm').style.display='none'}
+function saveNewContact(){let name=$('ncName').value.trim(),phone=digits($('ncPhone').value);if(!name)return alert('Escribe el nombre');if(phone.length<7)return alert('Escribe el número completo');ensureC(phone,name);save();closeContactForm();renderChats();openChat(phone)}
+function addSelfTest(){if(!S.me)return;ensureC(S.me.phone,S.me.name+' (prueba)');save();closeContactForm();renderChats();openChat(S.me.phone)}
 function openChat(phone){cur=phone;let c=findC(phone);$('chat').style.display='flex';
 $('chatName').textContent=c.name;$('chatAvatar').innerHTML=avatarHTML(c);
 $('chatSub').textContent=presence[phone]&&presence[phone].online?'En línea':c.phone;renderMsgs()}
@@ -348,9 +356,15 @@ else if(m.type==='videonote')body=`<div class="vwrap"><video src="${m.body}" pla
 else if(m.type==='video')body=`<video src="${m.body}" controls playsinline preload="metadata"></video>`;
 else if(m.type==='audio')body=`<audio src="${m.body}" controls></audio>`;
 else body=esc(m.body);
-return `<div class="msg ${m.from===S.me.phone?'me':''} ${m.type==='sticker'?'sticker':''}">${body}
+return `<div class="msg ${m.from===S.me.phone?'me':''} ${m.type==='sticker'?'sticker':''}" ontouchstart="msgPress('${m.id}')" ontouchend="pressEnd()" ontouchmove="pressEnd()" oncontextmenu="event.preventDefault();deleteMsgById('${m.id}')">${body}
 <div class="meta">${new Date(m.ts).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})} ${m.from===S.me.phone?(m.status==='read'?'✓✓':'✓'):''}</div></div>`}).join('');
 $('msgs').scrollTop=999999}
+function msgPress(id){clearTimeout(pressTimer);pressTimer=setTimeout(()=>{if(navigator.vibrate)navigator.vibrate(40);deleteMsgById(id)},550)}
+let askFn=null;function ask(txt,fn){$('askTxt').textContent=txt;askFn=fn;$('askBox').style.display='flex'}
+function askClose(){$('askBox').style.display='none';askFn=null}
+function deleteMsgById(id){if(!cur)return;ask('¿Borrar este mensaje?',()=>{S.msgs[cur]=(S.msgs[cur]||[]).filter(x=>String(x.id)!==String(id));save();renderMsgs();renderChats()})}
+function deleteChat(phone){ask('¿Borrar todos los mensajes de este chat?',()=>{S.msgs[phone]=[];save();sheet('contactSheet',false);renderMsgs();renderChats()})}
+function deleteContact(phone){ask('¿Eliminar este contacto y su chat?',()=>{S.contacts=S.contacts.filter(c=>c.phone!==phone);delete S.msgs[phone];save();sheet('contactSheet',false);if(cur===phone)closeChat();renderChats()})}
 function toggleVNote(v){let b=v.parentElement.querySelector('.vplay');
 if(v.paused){v.play();b.style.display='none';v.onended=()=>b.style.display='block'}
 else{v.pause();b.style.display='block'}}
@@ -359,7 +373,8 @@ if(m){$('viewerImg').src=m.body;$('viewer').style.display='flex'}}
 function sendMsg(type,body){if(!cur)return;let c=findC(cur);if(c.blocked)return alert('Bloqueado');
 let m={id:Date.now()+Math.random(),from:S.me.phone,type,body,ts:Date.now(),status:'sent'};
 addMsg(cur,m);sendTo(cur,{type,body,id:m.id})}
-function sendText(){let v=$('text').value.trim();if(!v)return;$('text').value='';sendMsg('text',v)}
+function updateMicBtn(){let b=$('micBtn');if(rec)return;b.innerHTML=$('text').value.trim()?'➤':ic('mic')}
+function sendText(){let v=$('text').value.trim();if(!v)return;$('text').value='';updateMicBtn();sendMsg('text',v)}
 function micAction(){if($('text').value.trim())sendText();else toggleVoice()}
 const EMOJIS=['😀','😂','🤣','😍','😘','😎','🤔','😴','😭','🥳','🙏','👍','👏','💪','❤️','🔥','🎉','🌹','☀️','🌙','⭐','🍰','☕','⚽','🎵','🏠','👨‍👩‍👧','🐶','🐱','🥰','😜','🤗','💯','✅','⏰'];
 function togglePanel(kind){let p=$('emojiPanel');
@@ -369,11 +384,21 @@ p.innerHTML=`<div class="tabs"><button onclick="togglePanelForce('emoji')">Emoji
 <button onclick="togglePanelForce('sticker')">Sticker</button><button onclick="togglePanelForce('gif')">GIF</button></div>`+
 EMOJIS.map(e=>`<button onclick="panelPick('${kind}','${e}')">${e}</button>`).join('')}
 function togglePanelForce(k){$('emojiPanel').classList.remove('on');togglePanel(k)}
-function panelPick(kind,e){if(kind==='emoji'){$('text').value+=e;$('text').focus()}
+function panelPick(kind,e){if(kind==='emoji'){$('text').value+=e;updateMicBtn();$('text').focus()}
 else if(kind==='sticker')sendMsg('sticker',e);else sendMsg('gif',e)}
 function sheet(id,on){$(id).classList.toggle('on',on)}
-function nativeCamera(){sheet('attach',false);let f=$('camPick');
-f.onchange=()=>{if(f.files[0])compressImage(f.files[0],d=>sendMsg('image',d),1920)};f.click()}
+let camStream=null,camZoomVal=1;
+async function nativeCamera(){camZoomVal=1;sheet('attach',false);$('camApp').style.display='block';await startCamApp()}
+async function startCamApp(){try{if(camStream)camStream.getTracks().forEach(x=>x.stop());
+camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:camFacing},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30}},audio:false});
+let v=$('camVideo');v.srcObject=camStream;v.style.transform=(camFacing==='user'?'scaleX(-1) ':'')+'scale('+camZoomVal+')';await v.play().catch(()=>{})}
+catch(e){closeCamApp();let f=$('camPick');f.onchange=()=>{if(f.files[0])compressImage(f.files[0],d=>sendMsg('image',d),1920)};f.click()}}
+async function flipCamApp(){camFacing=camFacing==='user'?'environment':'user';await startCamApp()}
+function setCamZoom(z){camZoomVal=+z;let v=$('camVideo');v.style.transform=(camFacing==='user'?'scaleX(-1) ':'')+'scale('+camZoomVal+')';
+let tr=camStream&&camStream.getVideoTracks()[0];if(tr&&tr.getCapabilities&&tr.getCapabilities().zoom){let c=tr.getCapabilities().zoom;tr.applyConstraints({advanced:[{zoom:Math.min(c.max,Math.max(c.min,camZoomVal))}]}).catch(()=>{})}}
+function closeCamApp(){$('camApp').style.display='none';if(camStream)camStream.getTracks().forEach(x=>x.stop());camStream=null}
+function takePhoto(){let v=$('camVideo');if(!v.videoWidth)return;let cv=document.createElement('canvas');cv.width=v.videoWidth;cv.height=v.videoHeight;let x=cv.getContext('2d');
+if(camFacing==='user'){x.translate(cv.width,0);x.scale(-1,1)}x.drawImage(v,0,0);closeCamApp();sendMsg('image',cv.toDataURL('image/jpeg',.92))}
 function pick(accept,kind){sheet('attach',false);let f=$('filePick');f.accept=accept;
 f.onchange=()=>readFile(f.files[0],kind);f.click()}
 function readFile(file,kind){if(!file)return;if(file.size>6*1024*1024)return alert('6 MB');
@@ -383,36 +408,43 @@ function compressImage(file,cb,max){let img=new Image(),url=URL.createObjectURL(
 img.onload=()=>{let s=Math.min(1,max/Math.max(img.width,img.height));
 let cv=document.createElement('canvas');cv.width=img.width*s;cv.height=img.height*s;
 cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);cb(cv.toDataURL('image/jpeg',.94))};img.src=url}
-/* Vídeo nota MP4 */
+let vnCanvas,vnCtx,vnDraw,vnAudioTrack,vnAudioCtx,vnAudioDest,vnAudioSrc;
+async function getCamStream(facing){return navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true},video:{facingMode:{ideal:facing},width:{ideal:720},height:{ideal:720}}})}
 async function openVNote(){sheet('attach',false);vnBlob=null;
 $('vnSend').style.display='none';$('vnStop').style.display='block';$('vnTrash').style.visibility='hidden';
-$('vnTimer').textContent='0:00';$('vnVideo').muted=true;$('vnVideo').controls=false;
-try{vnStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true},
-video:{facingMode:camFacing,width:{ideal:720},height:{ideal:720}}})}
-catch(e){return alert('Cámara '+e.name)}
-$('vnVideo').srcObject=vnStream;$('vnote').style.display='block';
-setTimeout(startVNote,400)}
+$('vnTimer').textContent='0:00';$('vnFallback').style.display='none';let v=$('vnVideo');v.muted=true;v.controls=false;v.removeAttribute('src');
+try{vnStream=await getCamStream(camFacing)}catch(e){$('vnote').style.display='block';$('vnFallback').style.display='flex';$('vnStop').style.display='none';return}
+v.srcObject=vnStream;v.style.transform=camFacing==='user'?'scaleX(-1)':'';$('vnote').style.display='block';await v.play().catch(()=>{});
+setTimeout(startVNote,300)}
 function startVNote(){if(!vnStream)return;
-let mime=['video/mp4;codecs=avc1,mp4a.40.2','video/mp4'].find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m));
-if(!mime){alert('Este teléfono no graba MP4 en la app');cancelVNote();return}
-vnChunks=[];vnRec=new MediaRecorder(vnStream,{mimeType:mime,videoBitsPerSecond:800000,audioBitsPerSecond:64000});
+let mime=['video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m));
+if(!mime){alert('Este teléfono no graba vídeo en la app');cancelVNote();return}
+vnCanvas=document.createElement('canvas');vnCanvas.width=720;vnCanvas.height=720;vnCtx=vnCanvas.getContext('2d');
+let draw=()=>{let v=$('vnVideo');if(v.videoWidth){let side=Math.min(v.videoWidth,v.videoHeight),x=(v.videoWidth-side)/2,y=(v.videoHeight-side)/2;
+vnCtx.save();if(camFacing==='user'){vnCtx.translate(720,0);vnCtx.scale(-1,1)}vnCtx.drawImage(v,x,y,side,side,0,0,720,720);vnCtx.restore()}
+vnDraw=requestAnimationFrame(draw)};draw();
+let mixed=vnCanvas.captureStream(30);try{vnAudioCtx=new (window.AudioContext||window.webkitAudioContext)();vnAudioDest=vnAudioCtx.createMediaStreamDestination();vnAudioSrc=vnAudioCtx.createMediaStreamSource(vnStream);vnAudioSrc.connect(vnAudioDest);mixed.addTrack(vnAudioDest.stream.getAudioTracks()[0])}catch(e){vnAudioTrack=vnStream.getAudioTracks()[0];if(vnAudioTrack)mixed.addTrack(vnAudioTrack)}
+vnChunks=[];vnRec=new MediaRecorder(mixed,{mimeType:mime,videoBitsPerSecond:1200000,audioBitsPerSecond:64000});
 vnRec.ondataavailable=e=>{if(e.data.size)vnChunks.push(e.data)};
-vnRec.onstop=()=>{vnBlob=new Blob(vnChunks,{type:'video/mp4'});
-if(vnStream)vnStream.getTracks().forEach(x=>x.stop());vnStream=null;
-let v=$('vnVideo');v.srcObject=null;v.src=URL.createObjectURL(vnBlob);v.muted=false;v.controls=false;v.loop=true;v.play().catch(()=>{});
+vnRec.onstop=()=>{cancelAnimationFrame(vnDraw);vnBlob=new Blob(vnChunks,{type:mime.split(';')[0]});
+if(vnStream)vnStream.getTracks().forEach(x=>x.stop());vnStream=null;if(vnAudioCtx)vnAudioCtx.close().catch(()=>{});vnAudioCtx=null;
+let v=$('vnVideo');v.srcObject=null;v.style.transform='';v.src=URL.createObjectURL(vnBlob);v.muted=true;v.controls=false;v.loop=true;v.load();v.oncanplay=()=>v.play().catch(()=>{});
 $('vnStop').style.display='none';$('vnSend').style.display='block';$('vnTrash').style.visibility='visible'};
-vnRec.start(250);vnStart=Date.now();
-clearInterval(vnClock);vnClock=setInterval(()=>{let s=Math.floor((Date.now()-vnStart)/1000);
-$('vnTimer').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
-if(s>=30)stopVNote()},250)}
+vnRec.start(250);vnStart=Date.now();clearInterval(vnClock);
+vnClock=setInterval(()=>{let sec=Math.floor((Date.now()-vnStart)/1000);
+$('vnTimer').textContent=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');if(sec>=60)stopVNote()},250)}
 function stopVNote(){clearInterval(vnClock);if(vnRec&&vnRec.state!=='inactive')vnRec.stop()}
-function cancelVNote(){clearInterval(vnClock);
+function cancelVNote(){clearInterval(vnClock);cancelAnimationFrame(vnDraw);
 if(vnRec&&vnRec.state!=='inactive'){vnRec.onstop=null;vnRec.stop()}
 if(vnStream)vnStream.getTracks().forEach(x=>x.stop());vnStream=null;vnBlob=null;
-$('vnVideo').pause();$('vnVideo').removeAttribute('src');$('vnote').style.display='none'}
-async function flipVNote(){camFacing=camFacing==='user'?'environment':'user';
-let wasRecording=vnRec&&vnRec.state!=='inactive';
-if(wasRecording){cancelVNote();openVNote()}else openVNote()}
+let v=$('vnVideo');v.pause();v.srcObject=null;v.removeAttribute('src');$('vnote').style.display='none'}
+async function flipVNote(){if(!vnStream)return;let next=camFacing==='user'?'environment':'user',audio=vnStream.getAudioTracks();
+vnStream.getVideoTracks().forEach(x=>x.stop());
+try{let ns=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:next},width:{ideal:720},height:{ideal:720}}});
+camFacing=next;vnStream=new MediaStream([...ns.getVideoTracks(),...audio]);
+let v=$('vnVideo');v.srcObject=vnStream;v.style.transform=camFacing==='user'?'scaleX(-1)':'';await v.play().catch(()=>{})}
+catch(e){try{let back=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:camFacing},width:{ideal:720},height:{ideal:720}}});
+vnStream=new MediaStream([...back.getVideoTracks(),...audio]);let v=$('vnVideo');v.srcObject=vnStream;await v.play().catch(()=>{})}catch(_){}alert('Cámara '+e.name)}}
 function sendVNote(){if(!vnBlob)return;
 if(vnBlob.size>4500000)return alert('Vídeo muy largo');
 let r=new FileReader();r.onload=()=>{sendMsg('videonote',r.result);cancelVNote()};
@@ -438,6 +470,8 @@ $('contactSheet').innerHTML=`<div style="text-align:center">${avatarHTML(c,72)}<
 <option value="" ${!c.tone&&!c.customSound?'selected':''}>General</option>
 ${['ding','pop','marimba','alegre','suave','ninguno'].map(x=>`<option ${c.tone===x?'selected':''}>${x}</option>`).join('')}</select>
 <label class="file">＋ Sonido descargado ${esc(c.customName||'')}<input type="file" accept="audio/*" hidden onchange="contactSound('${phone}',this.files[0])"></label></div>
+<button class="setrow" onclick="deleteChat('${phone}')"><span class="sic">🗑</span><span class="grow"><b style="color:#f15c6d">Borrar mensajes del chat</b></span></button>
+<button class="setrow" onclick="deleteContact('${phone}')"><span class="sic">🗑</span><span class="grow"><b style="color:#f15c6d">Eliminar contacto</b></span></button>
 <button class="btn" onclick="sheet('contactSheet',false)">Cerrar</button>`;sheet('contactSheet',true)}
 function contactTone(p,v){let c=findC(p);c.tone=v;c.customSound='';c.customName='';save();playSound(c)}
 function contactSound(p,file){if(!file)return;if(file.size>3*1024*1024)return alert('3 MB');
@@ -610,5 +644,12 @@ $('remoteVideo').style.display='none';$('localVideo').style.display='none';$('lo
 $('remoteVideo').srcObject=null;$('localVideo').srcObject=null;
 if(localStream)localStream.getTracks().forEach(x=>x.stop());
 if(pc)pc.close();pc=null;localStream=null;incoming=null}
+let kbFallback=0;function fitViewport(){let vv=window.visualViewport,h=vv?vv.height:innerHeight,kb=Math.max(kbFallback,vv?Math.max(0,innerHeight-vv.height-vv.offsetTop):0);document.documentElement.style.setProperty('--vvh',h+'px');document.documentElement.style.setProperty('--kb',kb+'px');let m=$('msgs');if(m&&cur)m.scrollTop=m.scrollHeight}
+if(window.visualViewport){visualViewport.addEventListener('resize',fitViewport);visualViewport.addEventListener('scroll',fitViewport)}
+addEventListener('resize',fitViewport);fitViewport();setInterval(fitViewport,300);
+document.addEventListener('focusin',e=>{if(e.target.matches('input,textarea'))setTimeout(()=>{let vv=window.visualViewport;if(!vv||innerHeight-vv.height-vv.offsetTop<80)kbFallback=76;fitViewport()},350)});
+document.addEventListener('focusout',()=>setTimeout(()=>{if(!document.activeElement||!document.activeElement.matches('input,textarea')){kbFallback=0;fitViewport()}},150));
+$('vnPick').onchange=()=>{let f=$('vnPick').files[0];if(!f)return;if(f.size>6000000){ask('Vídeo muy largo, graba uno más corto',()=>{});return}let r=new FileReader();r.onload=()=>{cancelVNote();sendMsg('videonote',r.result)};r.readAsDataURL(f)};
+$('askYes').onclick=()=>{let f=askFn;askClose();if(f)f()};
 start();
 </script></body></html>
