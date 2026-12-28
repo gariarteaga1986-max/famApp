@@ -219,7 +219,12 @@ S.set=Object.assign({online:true,photo:true,receipts:true,moments:true,notif:tru
 let cur=null,client=null,presence={},rec=null,chunks=[],pc=null,localStream=null,callPeer=null,callVideo=false,incoming=null,currentTab='chats',camFacing='user',pressTimer=null,longPressed=false,micOn=true,speakerOn=true,offerTimer=null,callStarted=0,callClock=null,pendingIce=[],ringInt=null,vnStream=null,vnRec=null,vnChunks=[],vnBlob=null,vnStart=0,vnClock=null;
 const $=id=>document.getElementById(id),esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const digits=s=>String(s||'').replace(/\D/g,'');
-function save(){try{localStorage.setItem('famApp2',JSON.stringify(S))}catch(e){}}
+let idb=null;
+function idbOpen(){return new Promise(r=>{try{let q=indexedDB.open('famAppDB',1);
+q.onupgradeneeded=()=>q.result.createObjectStore('kv');
+q.onsuccess=()=>{idb=q.result;r()};q.onerror=()=>r()}catch(e){r()}})}
+function save(){try{localStorage.setItem('famApp2',JSON.stringify(S))}catch(e){}
+try{if(idb){let tx=idb.transaction('kv','readwrite');tx.objectStore('kv').put(JSON.parse(JSON.stringify(S)),'S')}}catch(e){}}
 function avatarHTML(p,size){if(p&&p.photo)return `<span class="avatar" ${size?`style="width:${size}px;height:${size}px"`:''}><img src="${p.photo}"></span>`;
 return `<span class="avatar" ${size?`style="width:${size}px;height:${size}px"`:''}>${esc((p&&p.name||'?')[0].toUpperCase())}</span>`}
 function register(){let name=$('rname').value.trim(),phone=digits($('rphone').value);
@@ -294,6 +299,12 @@ if(d.type==='call-ice'&&d.candidate){let cand=new RTCIceCandidate(d.candidate);
 if(pc&&pc.remoteDescription)pc.addIceCandidate(cand).catch(()=>{});else pendingIce.push(cand);return}
 if(d.type==='call-end'){endCallUI();return}
 let c=ensureC(d.from,d.name,d.photo);if(c.blocked)return;
+if(d.type==='chunk'){let k=d.from+'_'+d.id;chunkBuf[k]=chunkBuf[k]||{parts:[],total:d.total,kind:d.kind};
+chunkBuf[k].parts[d.idx]=d.part;
+if(chunkBuf[k].parts.filter(Boolean).length===d.total){let body=chunkBuf[k].parts.join('');delete chunkBuf[k];
+addMsg(d.from,{id:d.id,from:d.from,type:d.kind,body,ts:Date.now(),status:'received'});
+if(S.set.receipts)sendTo(d.from,{type:'receipt',id:d.id});
+if(!c.muted)notify(c,'Vídeo nota')}return}
 if(d.type==='moment'){S.moments.unshift({name:d.name,phone:d.from,body:d.body,photo:d.photo,ts:Date.now()});save();renderMoments();return}
 if(d.type==='receipt'){let m=(S.msgs[d.from]||[]).find(x=>x.id===d.id);if(m)m.status='read';save();renderMsgs();return}
 if(d.type==='dtmf')return;
@@ -370,9 +381,13 @@ if(v.paused){v.play();b.style.display='none';v.onended=()=>b.style.display='bloc
 else{v.pause();b.style.display='block'}}
 function showPhoto(id){let m=(S.msgs[cur]||[]).find(x=>String(x.id)===String(id));
 if(m){$('viewerImg').src=m.body;$('viewer').style.display='flex'}}
+let chunkBuf={};
 function sendMsg(type,body){if(!cur)return;let c=findC(cur);if(c.blocked)return alert('Bloqueado');
 let m={id:Date.now()+Math.random(),from:S.me.phone,type,body,ts:Date.now(),status:'sent'};
-addMsg(cur,m);sendTo(cur,{type,body,id:m.id})}
+addMsg(cur,m);
+if(body&&body.length>240000){let total=Math.ceil(body.length/180000),i=0,to=cur;
+let step=()=>{if(i>=total)return;sendTo(to,{type:'chunk',id:m.id,kind:type,idx:i,total,part:body.slice(i*180000,(i+1)*180000)});i++;setTimeout(step,40)};step()}
+else sendTo(cur,{type,body,id:m.id})}
 function updateMicBtn(){let b=$('micBtn');if(rec)return;b.innerHTML=$('text').value.trim()?'➤':ic('mic')}
 function sendText(){let v=$('text').value.trim();if(!v)return;$('text').value='';updateMicBtn();sendMsg('text',v)}
 function micAction(){if($('text').value.trim())sendText();else toggleVoice()}
@@ -390,7 +405,7 @@ function sheet(id,on){$(id).classList.toggle('on',on)}
 let camStream=null,camZoomVal=1;
 async function nativeCamera(){camZoomVal=1;sheet('attach',false);$('camApp').style.display='block';await startCamApp()}
 async function startCamApp(){try{if(camStream)camStream.getTracks().forEach(x=>x.stop());
-camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:camFacing},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30}},audio:false});
+camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:camFacing},width:{ideal:1280},height:{ideal:960},frameRate:{ideal:30}},audio:false});
 let v=$('camVideo');v.srcObject=camStream;v.style.transform=(camFacing==='user'?'scaleX(-1) ':'')+'scale('+camZoomVal+')';await v.play().catch(()=>{})}
 catch(e){closeCamApp();let f=$('camPick');f.onchange=()=>{if(f.files[0])compressImage(f.files[0],d=>sendMsg('image',d),1920)};f.click()}}
 async function flipCamApp(){camFacing=camFacing==='user'?'environment':'user';await startCamApp()}
@@ -409,7 +424,7 @@ img.onload=()=>{let s=Math.min(1,max/Math.max(img.width,img.height));
 let cv=document.createElement('canvas');cv.width=img.width*s;cv.height=img.height*s;
 cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);cb(cv.toDataURL('image/jpeg',.94))};img.src=url}
 let vnCanvas,vnCtx,vnDraw,vnAudioTrack,vnAudioCtx,vnAudioDest,vnAudioSrc;
-async function getCamStream(facing){return navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true},video:{facingMode:{ideal:facing},width:{ideal:1280},height:{ideal:720}}})}
+async function getCamStream(facing){return navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true},video:{facingMode:{ideal:facing},width:{ideal:640},height:{ideal:480}}})}
 async function openVNote(){sheet('attach',false);vnBlob=null;
 $('vnSend').style.display='none';$('vnStop').style.display='block';$('vnTrash').style.visibility='hidden';
 $('vnTimer').textContent='0:00';$('vnFallback').style.display='none';let v=$('vnVideo');v.muted=true;v.controls=false;v.removeAttribute('src');
@@ -419,13 +434,13 @@ setTimeout(startVNote,300)}
 function startVNote(){if(!vnStream)return;
 let mime=['video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m));
 if(!mime){alert('Este teléfono no graba vídeo en la app');cancelVNote();return}
-vnCanvas=document.createElement('canvas');vnCanvas.width=540;vnCanvas.height=540;vnCtx=vnCanvas.getContext('2d');
-let draw=()=>{let v=$('vnVideo');if(v.videoWidth){let sc=Math.min(540/v.videoWidth,540/v.videoHeight),dw=v.videoWidth*sc,dh=v.videoHeight*sc;
-vnCtx.fillStyle='#000';vnCtx.fillRect(0,0,540,540);
-vnCtx.save();if(camFacing==='user'){vnCtx.translate(540,0);vnCtx.scale(-1,1);vnCtx.drawImage(v,(540-dw)/2,(540-dh)/2,dw,dh)}else vnCtx.drawImage(v,(540-dw)/2,(540-dh)/2,dw,dh);vnCtx.restore()}
+vnCanvas=document.createElement('canvas');vnCanvas.width=420;vnCanvas.height=420;vnCtx=vnCanvas.getContext('2d');
+let draw=()=>{let v=$('vnVideo');if(v.videoWidth){let sc=Math.min(420/v.videoWidth,420/v.videoHeight),dw=v.videoWidth*sc,dh=v.videoHeight*sc;
+vnCtx.fillStyle='#000';vnCtx.fillRect(0,0,420,420);
+vnCtx.save();if(camFacing==='user'){vnCtx.translate(420,0);vnCtx.scale(-1,1);vnCtx.drawImage(v,(420-dw)/2,(420-dh)/2,dw,dh)}else vnCtx.drawImage(v,(420-dw)/2,(420-dh)/2,dw,dh);vnCtx.restore()}
 vnDraw=requestAnimationFrame(draw)};draw();
-let mixed=vnCanvas.captureStream(30);try{vnAudioCtx=new (window.AudioContext||window.webkitAudioContext)();vnAudioDest=vnAudioCtx.createMediaStreamDestination();vnAudioSrc=vnAudioCtx.createMediaStreamSource(vnStream);vnAudioSrc.connect(vnAudioDest);mixed.addTrack(vnAudioDest.stream.getAudioTracks()[0])}catch(e){vnAudioTrack=vnStream.getAudioTracks()[0];if(vnAudioTrack)mixed.addTrack(vnAudioTrack)}
-vnChunks=[];vnRec=new MediaRecorder(mixed,{mimeType:mime,videoBitsPerSecond:550000,audioBitsPerSecond:40000});
+let mixed=vnCanvas.captureStream(20);try{vnAudioCtx=new (window.AudioContext||window.webkitAudioContext)();vnAudioDest=vnAudioCtx.createMediaStreamDestination();vnAudioSrc=vnAudioCtx.createMediaStreamSource(vnStream);vnAudioSrc.connect(vnAudioDest);mixed.addTrack(vnAudioDest.stream.getAudioTracks()[0])}catch(e){vnAudioTrack=vnStream.getAudioTracks()[0];if(vnAudioTrack)mixed.addTrack(vnAudioTrack)}
+vnChunks=[];vnRec=new MediaRecorder(mixed,{mimeType:mime,videoBitsPerSecond:260000,audioBitsPerSecond:32000});
 vnRec.ondataavailable=e=>{if(e.data.size)vnChunks.push(e.data)};
 vnRec.onstop=()=>{cancelAnimationFrame(vnDraw);vnBlob=new Blob(vnChunks,{type:mime.split(';')[0]});
 if(vnStream)vnStream.getTracks().forEach(x=>x.stop());vnStream=null;if(vnAudioCtx)vnAudioCtx.close().catch(()=>{});vnAudioCtx=null;
@@ -441,10 +456,10 @@ if(vnStream)vnStream.getTracks().forEach(x=>x.stop());vnStream=null;vnBlob=null;
 let v=$('vnVideo');v.pause();v.srcObject=null;v.removeAttribute('src');$('vnote').style.display='none'}
 async function flipVNote(){if(!vnStream)return;let next=camFacing==='user'?'environment':'user',audio=vnStream.getAudioTracks();
 vnStream.getVideoTracks().forEach(x=>x.stop());
-try{let ns=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:next},width:{ideal:1280},height:{ideal:720}}});
+try{let ns=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:next},width:{ideal:640},height:{ideal:480}}});
 camFacing=next;vnStream=new MediaStream([...ns.getVideoTracks(),...audio]);
 let v=$('vnVideo');v.srcObject=vnStream;v.style.transform=camFacing==='user'?'scaleX(-1)':'';await v.play().catch(()=>{})}
-catch(e){try{let back=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:camFacing},width:{ideal:1280},height:{ideal:720}}});
+catch(e){try{let back=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:camFacing},width:{ideal:640},height:{ideal:480}}});
 vnStream=new MediaStream([...back.getVideoTracks(),...audio]);let v=$('vnVideo');v.srcObject=vnStream;await v.play().catch(()=>{})}catch(_){}alert('Cámara '+e.name)}}
 function sendVNote(){if(!vnBlob)return;
 if(vnBlob.size>9000000)return alert('Vídeo muy largo');
@@ -652,5 +667,10 @@ document.addEventListener('focusin',e=>{if(e.target.matches('input,textarea'))se
 document.addEventListener('focusout',()=>setTimeout(()=>{if(!document.activeElement||!document.activeElement.matches('input,textarea')){kbFallback=0;fitViewport()}},150));
 $('vnPick').onchange=()=>{let f=$('vnPick').files[0];if(!f)return;if(f.size>9000000){ask('Vídeo muy largo, graba uno más corto',()=>{});return}let r=new FileReader();r.onload=()=>{cancelVNote();sendMsg('videonote',r.result)};r.readAsDataURL(f)};
 $('askYes').onclick=()=>{let f=askFn;askClose();if(f)f()};
-start();
+(async()=>{await idbOpen();
+try{if(idb){let v=await new Promise(r=>{let q=idb.transaction('kv').objectStore('kv').get('S');
+q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)});
+if(v&&v.me){S=v;S.contacts=S.contacts||[];S.msgs=S.msgs||{};S.calls=S.calls||[];S.moments=S.moments||[];
+S.set=Object.assign({online:true,photo:true,receipts:true,moments:true,notif:true,tone:'ding',customSound:'',customName:'',theme:'dark',lang:'es'},S.set||{})}}}catch(e){}
+start()})();
 </script></body></html>
