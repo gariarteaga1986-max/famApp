@@ -109,6 +109,8 @@ jobs:
                     lienzo=document.createElement('canvas');
                     lienzo.width=720; lienzo.height=1280;
                     salida=lienzo.captureStream(30);
+                    var vt=salida.getVideoTracks()[0];
+                    if(vt)vt.stop=function(){};
                     dibujar();
                   }
                   var viejo=realAnterior;
@@ -223,42 +225,58 @@ jobs:
               if p not in m:
                   m=m.replace('</manifest>','<uses-permission android:name="android.permission.'+p+'"/>\n</manifest>')
           open(mp,'w').write(m)
-          # Fondo del icono adaptativo verde y frente grande
           pat='android/app/src/main/res/'
+          for fn in glob.glob(pat+'drawable*/ic_launcher_foreground.xml'):
+              os.remove(fn)
+          for fn in glob.glob(pat+'drawable*/ic_launcher_background.xml'):
+              os.remove(fn)
           os.makedirs(pat+'values',exist_ok=True)
-          open(pat+'values/ic_launcher_background.xml','w').write('<?xml version="1.0" encoding="utf-8"?>\n<resources><color name="ic_launcher_background">#075E54</color></resources>\n')
-          S=1024
+          open(pat+'values/ic_launcher_background.xml','w').write('<?xml version="1.0" encoding="utf-8"?>\n<resources><color name="ic_launcher_background">#04544A</color></resources>\n')
+          def suave(puntos):
+              p=puntos[:]
+              for _ in range(6):
+                  q=[]
+                  for i in range(len(p)):
+                      a=p[i]; b=p[(i+1)%len(p)]
+                      q.append((a[0]*0.75+b[0]*0.25,a[1]*0.75+b[1]*0.25))
+                      q.append((a[0]*0.25+b[0]*0.75,a[1]*0.25+b[1]*0.75))
+                  p=q
+              return p
+          S=4096; k=S/1024
           frente=Image.new('RGBA',(S,S),(0,0,0,0))
           d=ImageDraw.Draw(frente)
-          d.rounded_rectangle([60,40,964,790],210,fill=(7,94,84,255),outline=(255,255,255,255),width=8)
-          d.polygon([(410,780),(360,970),(660,780)],fill=(7,94,84,255))
-          d.line([(410,780),(360,970),(660,780)],fill=(255,255,255,255),width=8,joint='curve')
-          d.rectangle([415,765,655,800],fill=(7,94,84,255))
-          d.ellipse([330,230,510,410],fill=(255,255,255,255))
-          d.arc([250,360,620,740],start=80,end=300,fill=(255,255,255,255),width=105)
-          d.ellipse([500,310,670,480],fill=(244,197,66,255))
-          d.arc([390,410,760,770],start=250,end=95,fill=(244,197,66,255),width=105)
-          d.ellipse([545,185,600,240],fill=(244,197,66,255))
-          d.ellipse([590,185,645,240],fill=(244,197,66,255))
-          d.polygon([(548,220),(642,220),(595,280)],fill=(244,197,66,255))
-          os.makedirs(pat+'drawable',exist_ok=True)
-          frente.save(pat+'drawable/ic_launcher_foreground.png')
+          verde=(4,84,74,255); blanco=(255,255,255,255); amarillo=(244,197,66,255)
+          d.rounded_rectangle([40*k,90*k,984*k,830*k],200*k,fill=verde)
+          d.polygon([(410*k,820*k),(370*k,1010*k),(605*k,820*k)],fill=verde)
+          def poli(p,color):
+              d.polygon([(x*k,y*k) for x,y in suave(p)],fill=color)
+          poli([(570,300),(520,250),(515,215),(545,200),(570,220),(595,200),(625,215),(620,250)],amarillo)
+          d.ellipse([505*k,305*k,675*k,475*k],fill=amarillo)
+          poli([(355,590),(420,550),(530,600),(620,515),(705,485),(770,560),(750,680),(660,785),(590,820),(615,705),(520,655),(410,650),(360,625)],amarillo)
+          d.ellipse([365*k,260*k,545*k,440*k],fill=blanco)
+          poli([(390,430),(300,480),(250,600),(270,720),(360,800),(520,820),(610,770),(605,710),(500,720),(390,680),(340,600),(370,530),(450,510),(540,555),(575,520),(520,460),(450,430)],blanco)
+          frente=frente.resize((1024,1024),Image.LANCZOS)
+          for carpeta in ['drawable','drawable-xxxhdpi']:
+              os.makedirs(pat+carpeta,exist_ok=True)
+              frente.save(pat+carpeta+'/ic_launcher_foreground.png')
           os.makedirs(pat+'mipmap-anydpi-v26',exist_ok=True)
           xml='''<?xml version="1.0" encoding="utf-8"?>
           <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
               <background android:drawable="@color/ic_launcher_background"/>
-              <foreground android:drawable="@drawable/ic_launcher_foreground"/>
+              <foreground>
+                  <inset android:drawable="@drawable/ic_launcher_foreground" android:inset="17%"/>
+              </foreground>
           </adaptive-icon>
           '''
           open(pat+'mipmap-anydpi-v26/ic_launcher.xml','w').write(xml)
           open(pat+'mipmap-anydpi-v26/ic_launcher_round.xml','w').write(xml)
-          completo=Image.new('RGBA',(S,S),(7,94,84,255))
+          completo=Image.new('RGBA',(1024,1024),verde)
           completo.alpha_composite(frente)
           sizes={'mdpi':48,'hdpi':72,'xhdpi':96,'xxhdpi':144,'xxxhdpi':192}
           for fn in glob.glob(pat+'mipmap-*/ic_launcher*.png'):
               n=192
-              for k,v in sizes.items():
-                  if k in fn: n=v
+              for clave,v in sizes.items():
+                  if clave in fn: n=v
               completo.resize((n,n),Image.LANCZOS).save(fn)
           PY
           mkdir -p android/app/src/main/java/com/famapp/app
@@ -276,9 +294,7 @@ jobs:
           import android.os.Build;
           import android.os.Bundle;
           import android.os.PowerManager;
-          import android.webkit.GeolocationPermissions;
           import android.webkit.JavascriptInterface;
-          import android.webkit.WebChromeClient;
           import android.webkit.WebView;
           import androidx.core.app.ActivityCompat;
           import androidx.core.content.ContextCompat;
@@ -312,11 +328,6 @@ jobs:
                       WebView w=getBridge().getWebView();
                       w.addJavascriptInterface(new Puente(),"FamNative");
                       w.getSettings().setGeolocationEnabled(true);
-                      w.setWebChromeClient(new WebChromeClient(){
-                          @Override public void onGeolocationPermissionsShowPrompt(String origen,GeolocationPermissions.Callback cb){
-                              cb.invoke(origen,true,false);
-                          }
-                      });
                   }catch(Exception e){}
                   pedirPermisos();
               }
