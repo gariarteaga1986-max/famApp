@@ -32,6 +32,7 @@ export default{
       const a=JSON.parse(env.FIREBASE_KEY);
       a.project_id='famapp-ebd34';
       const m={message:{topic:para?'famapp_'+para:'famapp_todos',notification:{title:String(d.de||'famApp').slice(0,60),body:String(d.texto||'Te enviaron un mensaje').slice(0,180)},android:{priority:'HIGH'},data:{ para: para } } };
+      if(d.token){m.message.token=d.token;delete m.message.topic;}
       const r=await fetch('https://fcm.googleapis.com/v1/projects/'+a.project_id+'/messages:send',{method:'POST',headers:{Authorization:'Bearer '+await T(env),'Content-Type':'application/json'},body:JSON.stringify(m)});
       return new Response(await r.text(),{status:r.status,headers:{...o,'Content-Type':'application/json'}});
     }catch(e){
