@@ -168,12 +168,18 @@ html,body{height:var(--vvh);overflow:hidden}
 <div id="keypad"><div id="keypadNum"></div><div class="keys" id="keys"></div></div>
 <div id="callBtns"></div></div>
 <div id="camApp" style="position:fixed;inset:0;background:#000;z-index:70;display:none;color:#fff">
-<video id="camVideo" autoplay playsinline muted style="width:100%;height:75%;margin-top:12%;object-fit:contain;background:#000"></video><div id="camHint" style="position:absolute;left:0;right:0;bottom:128px;text-align:center;color:#fff;font-size:15px;text-shadow:0 1px 4px #000">Toca: foto · Mantén: vídeo</div>
+<video id="camVideo" autoplay playsinline muted style="width:100%;height:100%;object-fit:contain;background:#000"></video><div id="camHint" style="position:absolute;left:0;right:0;bottom:150px;text-align:center;color:#fff;font-size:15px"></div>
 <div style="position:absolute;top:44px;left:20px;right:20px;display:flex;justify-content:space-between"><button onclick="closeCamApp()" style="background:rgba(0,0,0,.4);border:0;color:#fff;font-size:28px;border-radius:50%;width:48px;height:48px">✕</button>
 <button onclick="flipCamApp()" style="background:rgba(0,0,0,.4);border:0;color:#fff;font-size:22px;border-radius:50%;width:48px;height:48px">⇄</button></div>
-<div style="position:absolute;left:0;right:0;bottom:42px;text-align:center">
-<input id="camZoom" type="range" min="1" max="3" step="0.1" value="1" oninput="setCamZoom(this.value)" style="width:55%;display:block;margin:0 auto 18px">
-<button id="shutter" onpointerdown="shutterDown(event)" onpointerup="shutterUp(event)" onpointerleave="shutterUp(event)" style="width:74px;height:74px;border-radius:50%;border:5px solid #fff;background:transparent;touch-action:none"></button></div></div>
+<div style="position:absolute;left:0;right:0;bottom:34px;text-align:center">
+<div style="display:flex;align-items:center;justify-content:space-around;padding:0 26px">
+<button onclick="pick('image/*,video/*','gallery');closeCamApp()" style="width:48px;height:48px;border-radius:12px;border:2px solid #fff;background:rgba(0,0,0,.4);color:#fff;font-size:20px">▦</button>
+<button id="shutter" onclick="shutterTap()" style="width:74px;height:74px;border-radius:50%;border:5px solid #fff;background:#fff"></button>
+<button onclick="flipCamApp()" style="width:48px;height:48px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:#fff;font-size:22px">⇄</button></div>
+<div style="display:flex;justify-content:center;gap:26px;margin-top:16px;font-size:16px">
+<button id="modeVideo" onclick="camMode='video';paintCamMode()" style="background:none;border:0;color:#fff;font-size:16px">Vídeo</button>
+<button id="modeFoto" onclick="camMode='foto';paintCamMode()" style="background:none;border:0;color:#fff;font-size:16px">Foto</button>
+<button onclick="closeCamApp();openVNote()" style="background:none;border:0;color:#fff;font-size:16px">Vídeo nota</button></div></div></div>
 <div id="contactForm" style="position:fixed;inset:0;height:var(--vvh);background:rgba(0,0,0,.65);z-index:80;display:none"><div style="background:var(--panel2);padding:22px"><h2 style="margin:0 0 16px">Nuevo contacto</h2><input id="ncName" placeholder="Nombre" style="width:100%;padding:15px;margin:6px 0;border:0;border-radius:14px;background:var(--panel);font-size:17px"><input id="ncPhone" placeholder="Número completo. Ej: 5595984122618" inputmode="tel" style="width:100%;padding:15px;margin:6px 0 14px;border:0;border-radius:14px;background:var(--panel);font-size:17px"><button class="btn" onclick="saveNewContact()">Guardar y abrir chat</button><button class="btn" onclick="addSelfTest()" style="background:var(--panel);color:var(--text);margin-top:10px">Agregarme a mí para probar</button><button class="btn" onclick="closeContactForm()" style="background:none;color:var(--sub);margin-top:6px">Cancelar</button></div></div><div id="askBox" style="position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:90;display:none;align-items:center;justify-content:center"><div style="background:var(--panel2);border-radius:20px;padding:22px;margin:20px;width:100%;max-width:340px;text-align:center"><p id="askTxt" style="font-size:17px;margin:4px 0 18px"></p><button class="btn" id="askYes" style="background:#d32f2f">Sí, borrar</button><button class="btn" onclick="askClose()" style="background:var(--panel);color:var(--text);margin-top:10px">Cancelar</button></div></div><input type="file" id="vnPick" accept="video/*" capture="user" hidden><input type="file" id="filePick" hidden>
 <input type="file" id="camPick" accept="image/*" capture="environment" hidden>
 <script>
@@ -388,7 +394,7 @@ addMsg(cur,m);
 if(body&&body.length>240000){let total=Math.ceil(body.length/180000),i=0,to=cur;
 let step=()=>{if(i>=total)return;sendTo(to,{type:'chunk',id:m.id,kind:type,idx:i,total,part:body.slice(i*180000,(i+1)*180000)});i++;setTimeout(step,40)};step()}
 else sendTo(cur,{type,body,id:m.id})}
-function updateMicBtn(){let b=$('micBtn');let p=$('plusBtn');if(p){p.innerHTML=ic('plus');p.classList.remove('green')}if(rec)return;b.innerHTML=$('text').value.trim()?'➤':ic('mic')}
+function updateMicBtn(){let b=$('micBtn');let p=$('plusBtn');let has=$('text').value.trim().length>0;if(p)p.style.display=has?'none':'';if(rec)return;b.innerHTML=has?'➤':ic('mic')}
 function sendText(){let v=$('text').value.trim();if(!v)return;$('text').value='';updateMicBtn();sendMsg('text',v)}
 function micAction(){if($('text').value.trim())sendText();else toggleVoice()}
 const EMOJIS=['😀','😂','🤣','😍','😘','😎','🤔','😴','😭','🥳','🙏','👍','👏','💪','❤️','🔥','🎉','🌹','☀️','🌙','⭐','🍰','☕','⚽','🎵','🏠','👨‍👩‍👧','🐶','🐱','🥰','😜','🤗','💯','✅','⏰'];
@@ -413,14 +419,20 @@ function startCamRec(){shutterTimer=null;if(!camStream)return;
 let mime=['video/mp4','video/webm'].find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m));if(!mime)return;
 camChunks=[];camRec=new MediaRecorder(camStream,{mimeType:mime,videoBitsPerSecond:900000,audioBitsPerSecond:64000});
 camRec.ondataavailable=e=>{if(e.data.size)camChunks.push(e.data)};
-camRec.onstop=()=>{let blob=new Blob(camChunks,{type:mime});camRec=null;$('camHint').textContent='Toca: foto · Mantén: vídeo';$('shutter').style.background='transparent';
-closeCamApp();let r=new FileReader();r.onload=()=>sendMsg('video',r.result);r.readAsDataURL(blob)};
-camRec.start(250);camRecStart=Date.now();$('shutter').style.background='#e53935';
+camRec.onstop=()=>{let blob=new Blob(camChunks,{type:mime});camRec=null;$('camHint').textContent='';paintCamMode();
+$('shutter').style.borderRadius='50%';closeCamApp();let r=new FileReader();r.onload=()=>sendMsg('video',r.result);r.readAsDataURL(blob)};
+camRec.start(250);camRecStart=Date.now();$('shutter').style.background='#fff';$('shutter').style.borderRadius='18px';
 let tick=setInterval(()=>{if(!camRec){clearInterval(tick);return}let sec=Math.floor((Date.now()-camRecStart)/1000);
 $('camHint').textContent='● Grabando 0:'+String(sec).padStart(2,'0');if(sec>=60&&camRec.state!=='inactive')camRec.stop()},250)}
-async function nativeCamera(){camZoomVal=1;sheet('attach',false);$('camApp').style.display='block';await startCamApp()}
+let camMode='foto';
+function paintCamMode(){$('modeFoto').style.fontWeight=camMode==='foto'?'700':'400';$('modeFoto').style.background=camMode==='foto'?'rgba(255,255,255,.22)':'none';$('modeFoto').style.borderRadius='16px';$('modeFoto').style.padding='5px 14px';
+$('modeVideo').style.fontWeight=camMode==='video'?'700':'400';$('modeVideo').style.background=camMode==='video'?'rgba(255,255,255,.22)':'none';$('modeVideo').style.borderRadius='16px';$('modeVideo').style.padding='5px 14px';
+$('shutter').style.background=camMode==='video'?'#e53935':'#fff'}
+function shutterTap(){if(camMode==='foto'){if(!camRec)takePhoto();return}
+if(camRec&&camRec.state!=='inactive')camRec.stop();else startCamRec()}
+async function nativeCamera(){camZoomVal=1;camMode='foto';sheet('attach',false);$('camApp').style.display='block';paintCamMode();await startCamApp()}
 async function startCamApp(){try{if(camStream)camStream.getTracks().forEach(x=>x.stop());
-camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:camFacing},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30}},audio:true});
+camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:camFacing}},audio:true});
 let v=$('camVideo');v.srcObject=camStream;applyMinZoom(camStream);v.style.transform=(camFacing==='user'?'scaleX(-1) ':'')+'scale('+camZoomVal+')';await v.play().catch(()=>{})}
 catch(e){closeCamApp();let f=$('camPick');f.onchange=()=>{if(f.files[0])compressImage(f.files[0],d=>sendMsg('image',d),1920)};f.click()}}
 async function flipCamApp(){camFacing=camFacing==='user'?'environment':'user';await startCamApp()}
@@ -440,7 +452,7 @@ img.onload=()=>{let s=Math.min(1,max/Math.max(img.width,img.height));
 let cv=document.createElement('canvas');cv.width=img.width*s;cv.height=img.height*s;
 cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);cb(cv.toDataURL('image/jpeg',.94))};img.src=url}
 let vnCanvas,vnCtx,vnDraw,vnAudioTrack,vnAudioCtx,vnAudioDest,vnAudioSrc;
-async function getCamStream(facing){return navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true},video:{facingMode:{ideal:facing},width:{ideal:640},height:{ideal:480}}})}
+async function getCamStream(facing){return navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true},video:{facingMode:{ideal:facing}}})}
 async function openVNote(){sheet('attach',false);vnBlob=null;
 $('vnSend').style.display='none';$('vnStop').style.display='block';$('vnTrash').style.visibility='hidden';
 $('vnTimer').textContent='0:00';$('vnFallback').style.display='none';let v=$('vnVideo');v.muted=true;v.controls=false;v.removeAttribute('src');
@@ -470,13 +482,13 @@ function cancelVNote(){clearInterval(vnClock);cancelAnimationFrame(vnDraw);
 if(vnRec&&vnRec.state!=='inactive'){vnRec.onstop=null;vnRec.stop()}
 if(vnStream)vnStream.getTracks().forEach(x=>x.stop());vnStream=null;vnBlob=null;
 let v=$('vnVideo');v.pause();v.srcObject=null;v.removeAttribute('src');$('vnote').style.display='none'}
-async function flipVNote(){if(!vnStream)return;let next=camFacing==='user'?'environment':'user',audio=vnStream.getAudioTracks();
-vnStream.getVideoTracks().forEach(x=>x.stop());
-try{let ns=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:next},width:{ideal:640},height:{ideal:480}}});
-camFacing=next;vnStream=new MediaStream([...ns.getVideoTracks(),...audio]);
-let v=$('vnVideo');v.srcObject=vnStream;v.style.transform=camFacing==='user'?'scaleX(-1)':'';await v.play().catch(()=>{})}
-catch(e){try{let back=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:camFacing},width:{ideal:640},height:{ideal:480}}});
-vnStream=new MediaStream([...back.getVideoTracks(),...audio]);let v=$('vnVideo');v.srcObject=vnStream;await v.play().catch(()=>{})}catch(_){}alert('Cámara '+e.name)}}
+async function flipVNote(){if(!vnStream)return;let next=camFacing==='user'?'environment':'user';
+try{let ns=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:next}}});
+let nt=ns.getVideoTracks()[0];applyMinZoom(ns);
+vnStream.getVideoTracks().forEach(x=>{vnStream.removeTrack(x);x.stop()});
+vnStream.addTrack(nt);camFacing=next;
+$('vnVideo').style.transform=camFacing==='user'?'scaleX(-1)':''}
+catch(e){alert('Cámara '+e.name)}}
 function sendVNote(){if(!vnBlob)return;
 if(vnBlob.size>9000000)return alert('Vídeo muy largo');
 let r=new FileReader();r.onload=()=>{sendMsg('videonote',r.result);cancelVNote()};
