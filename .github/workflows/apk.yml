@@ -1,11 +1,11 @@
-name: APK
+name: APK famApp
 on:
   push:
     branches: [main]
 permissions:
   contents: write
 jobs:
-  construir:
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -16,16 +16,24 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - name: Capacitor
+      - name: Crear app
         run: |
           npm init -y
-          npm i @capacitor/core@^6.0.0 @capacitor/android@^6.0.0 @capacitor/app@^6.0.0
+          npm i @capacitor/core@^6.0.0 @capacitor/android@^6.0.0 @capacitor/app@^6.0.0 @capacitor-community/contacts@^6.0.0
           npm i -D @capacitor/cli@^6.0.0
           echo '{"appId":"com.famapp.app","appName":"famApp","webDir":"www"}' > capacitor.config.json
           npx cap add android
           npx cap sync android
           M=android/app/src/main/AndroidManifest.xml
-          sed -i 's#</manifest>#<uses-permission android:name="android.permission.INTERNET"/><uses-permission android:name="android.permission.CAMERA"/><uses-permission android:name="android.permission.RECORD_AUDIO"/><uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/><uses-permission android:name="android.permission.POST_NOTIFICATIONS"/><uses-feature android:name="android.hardware.camera" android:required="false"/></manifest>#' $M
+          python3 - << 'PY'
+          import io
+          p='android/app/src/main/AndroidManifest.xml'
+          s=open(p).read()
+          perms=['INTERNET','CAMERA','RECORD_AUDIO','POST_NOTIFICATIONS','READ_CONTACTS','ACCESS_FINE_LOCATION','ACCESS_COARSE_LOCATION','READ_MEDIA_IMAGES','READ_MEDIA_VIDEO','READ_EXTERNAL_STORAGE','MODIFY_AUDIO_SETTINGS','VIBRATE','WAKE_LOCK']
+          add=''.join(f'<uses-permission android:name="android.permission.{x}" />' for x in perms if x not in s)
+          s=s.replace('</manifest>',add+'</manifest>')
+          open(p,'w').write(s)
+          PY
           sed -i 's/android:label="[^"]*"/android:label="famApp"/' $M
           sed -i "s/versionCode [0-9]*/versionCode $GITHUB_RUN_NUMBER/" android/app/build.gradle
           sed -i "s/versionName \"[^\"]*\"/versionName \"1.0.$GITHUB_RUN_NUMBER\"/" android/app/build.gradle
@@ -45,7 +53,7 @@ jobs:
             @Override public void onCreate(Bundle s) {
               super.onCreate(s);
               if (Build.VERSION.SDK_INT >= 23) {
-                String[] all = new String[]{Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO, Manifest.permission.POST_NOTIFICATIONS};
+                String[] all = new String[]{Manifest.permission.CAMERA,Manifest.permission.RECORD_AUDIO,Manifest.permission.POST_NOTIFICATIONS,Manifest.permission.READ_CONTACTS,Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION,Manifest.permission.READ_MEDIA_IMAGES,Manifest.permission.READ_MEDIA_VIDEO};
                 List<String> missing = new ArrayList<>();
                 for (String p : all) {
                   if (checkSelfPermission(p) != PackageManager.PERMISSION_GRANTED) missing.add(p);
@@ -69,7 +77,7 @@ jobs:
           d.ellipse([272,170,362,260],fill=(255,213,79,255))
           d.rounded_rectangle([140,255,250,390],45,fill=(255,255,255,255))
           d.rounded_rectangle([262,255,372,390],45,fill=(255,213,79,255))
-          d.arc([165,240,347,370],20,160,fill=(30,136,229,255),width=22)
+          d.arc([165,240,347,370],20,160,fill=(30,136,229,255),width=18)
           d.ellipse([330,78,382,130],fill=(229,57,53,255))
           d.ellipse([368,78,420,130],fill=(229,57,53,255))
           d.polygon([(332,112),(418,112),(375,172)],fill=(229,57,53,255))
@@ -77,7 +85,7 @@ jobs:
               s={'mdpi':48,'hdpi':72,'xhdpi':96,'xxhdpi':144,'xxxhdpi':192}
               n=next((v for k,v in s.items() if k in f),192)
               im.resize((n,n)).save(f)
-          for f in glob.glob('android/app/src/main/res/mipmap-*/ic_launcher*.xml'):
+          for f in glob.glob('android/app/src/main/res/mipmap-anydpi*/*.xml'):
               os.remove(f)
           PY
       - name: Firma fija
@@ -95,9 +103,9 @@ jobs:
           cd android && ./gradlew assembleDebug
           cd ..
           BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
-          $BT/zipalign -f 4 android/app/build/outputs/apk/debug/app-debug.apk app-unsigned.apk
-          $BT/apksigner sign --ks famapp.keystore --ks-pass pass:famapp123 --key-pass pass:famapp123 --out famApp.apk app-unsigned.apk
+          $BT/zipalign -f 4 android/app/build/outputs/apk/debug/app-debug.apk famApp.apk
+          $BT/apksigner sign --ks famapp.keystore --ks-pass pass:famapp123 --key-pass pass:famapp123 famApp.apk
       - name: Publicar
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release create "v1.0.$GITHUB_RUN_NUMBER" famApp.apk --title "famApp 1.0.$GITHUB_RUN_NUMBER" --notes "famApp"
+        run: gh release create "v1.0.$GITHUB_RUN_NUMBER" famApp.apk --title "famApp v1.0.$GITHUB_RUN_NUMBER" --notes "famApp"
