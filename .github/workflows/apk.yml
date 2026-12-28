@@ -19,37 +19,36 @@ jobs:
       - run: rm -rf android
       - run: npx cap add android
       - run: npx cap sync android
-      - name: Logo y permisos
+      - name: Icono sin bordes y permisos
         run: |
           pip install pillow -q
           python3 << 'PY'
           from PIL import Image, ImageDraw
           import os, glob
-          def logo(s,trans=False):
-              img=Image.new('RGBA',(s,s),(0,0,0,0) if trans else (21,101,192,255))
+          def logo(s):
+              img=Image.new('RGBA',(s,s),(0,0,0,0))
               d=ImageDraw.Draw(img);u=s/100
-              if not trans:
-                  d.rounded_rectangle([0,0,s,s],radius=18*u,fill=(21,101,192,255))
-                  d.polygon([(43*u,82*u),(58*u,82*u),(43*u,98*u)],fill=(21,101,192,255))
-              w=(255,255,255,255);y=(255,202,40,255)
-              d.ellipse([27*u,21*u,53*u,47*u],fill=w)
-              d.ellipse([50*u,30*u,72*u,52*u],fill=y)
-              d.arc([20*u,42*u,62*u,84*u],55,300,width=max(1,int(11*u)),fill=w)
-              d.arc([38*u,45*u,80*u,87*u],180,95,width=max(1,int(11*u)),fill=y)
-              d.ellipse([49*u,12*u,58*u,21*u],fill=y)
-              d.ellipse([56*u,12*u,65*u,21*u],fill=y)
-              d.polygon([(49*u,17*u),(65*u,17*u),(57*u,27*u)],fill=y)
+              blue=(21,101,192,255);w=(255,255,255,255);y=(255,202,40,255)
+              d.rounded_rectangle([3*u,3*u,97*u,80*u],radius=15*u,fill=blue)
+              d.polygon([(40*u,78*u),(60*u,78*u),(42*u,98*u)],fill=blue)
+              d.ellipse([27*u,20*u,53*u,46*u],fill=w)
+              d.ellipse([52*u,28*u,74*u,50*u],fill=y)
+              d.arc([19*u,40*u,62*u,84*u],55,300,width=max(1,int(11*u)),fill=w)
+              d.arc([39*u,43*u,82*u,87*u],180,95,width=max(1,int(11*u)),fill=y)
+              d.ellipse([50*u,10*u,59*u,19*u],fill=y)
+              d.ellipse([57*u,10*u,66*u,19*u],fill=y)
+              d.polygon([(50*u,15*u),(66*u,15*u),(58*u,25*u)],fill=y)
               return img
           base='android/app/src/main/res'
           for folder,size in {'mipmap-mdpi':48,'mipmap-hdpi':72,'mipmap-xhdpi':96,'mipmap-xxhdpi':144,'mipmap-xxxhdpi':192}.items():
               p=os.path.join(base,folder);os.makedirs(p,exist_ok=True)
               logo(size).save(os.path.join(p,'ic_launcher.png'))
               logo(size).save(os.path.join(p,'ic_launcher_round.png'))
-              logo(size,True).save(os.path.join(p,'ic_launcher_foreground.png'))
+              logo(size).save(os.path.join(p,'ic_launcher_foreground.png'))
           for f in glob.glob(base+'/values/ic_launcher_background.xml'):
-              open(f,'w').write('<?xml version="1.0" encoding="utf-8"?><resources><color name="ic_launcher_background">#1565C0</color></resources>')
+              open(f,'w').write('<?xml version="1.0" encoding="utf-8"?><resources><color name="ic_launcher_background">#00000000</color></resources>')
           os.makedirs(base+'/drawable',exist_ok=True)
-          logo(96,True).save(base+'/drawable/ic_stat_famapp.png')
+          logo(96).save(base+'/drawable/ic_stat_famapp.png')
           m='android/app/src/main/AndroidManifest.xml';t=open(m).read()
           perms=''.join(f'<uses-permission android:name="android.permission.{x}"/>\n' for x in ['POST_NOTIFICATIONS','CAMERA','RECORD_AUDIO','MODIFY_AUDIO_SETTINGS'])
           if 'POST_NOTIFICATIONS' not in t:t=t.replace('</manifest>',perms+'</manifest>')
