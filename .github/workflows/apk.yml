@@ -126,13 +126,29 @@ jobs:
                 });
               };
             }
+            window.__famGrabando=false;
+            window.__famCambiando=0;
+            document.addEventListener('click',function(e){
+              if(window.__famGrabando&&e.clientX<window.innerWidth*0.28&&e.clientY>window.innerHeight*0.72){
+                window.__famCambiando=Date.now();
+              }
+            },true);
             if(window.MediaRecorder){
               var MR=window.MediaRecorder;
+              var stopOrig=MR.prototype.stop;
+              MR.prototype.stop=function(){
+                if(window.__famCambiando&&Date.now()-window.__famCambiando<2500)return;
+                window.__famGrabando=false;
+                return stopOrig.call(this);
+              };
               window.MediaRecorder=function(stream,opts){
                 opts=opts||{};
                 if(!opts.videoBitsPerSecond)opts.videoBitsPerSecond=6000000;
                 if(!opts.audioBitsPerSecond)opts.audioBitsPerSecond=128000;
-                return new MR(stream,opts);
+                var rec=new MR(stream,opts);
+                rec.addEventListener('start',function(){window.__famGrabando=true;});
+                rec.addEventListener('stop',function(){window.__famGrabando=false;});
+                return rec;
               };
               window.MediaRecorder.prototype=MR.prototype;
               window.MediaRecorder.isTypeSupported=MR.isTypeSupported;
@@ -231,7 +247,7 @@ jobs:
           for fn in glob.glob(pat+'drawable*/ic_launcher_background.xml'):
               os.remove(fn)
           os.makedirs(pat+'values',exist_ok=True)
-          open(pat+'values/ic_launcher_background.xml','w').write('<?xml version="1.0" encoding="utf-8"?>\n<resources><color name="ic_launcher_background">#04544A</color></resources>\n')
+          open(pat+'values/ic_launcher_background.xml','w').write('<?xml version="1.0" encoding="utf-8"?>\n<resources><color name="ic_launcher_background">#00000000</color></resources>\n')
           def suave(puntos):
               p=puntos[:]
               for _ in range(6):
@@ -264,13 +280,13 @@ jobs:
           <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
               <background android:drawable="@color/ic_launcher_background"/>
               <foreground>
-                  <inset android:drawable="@drawable/ic_launcher_foreground" android:inset="17%"/>
+                  <inset android:drawable="@drawable/ic_launcher_foreground" android:inset="4%"/>
               </foreground>
           </adaptive-icon>
           '''
           open(pat+'mipmap-anydpi-v26/ic_launcher.xml','w').write(xml)
           open(pat+'mipmap-anydpi-v26/ic_launcher_round.xml','w').write(xml)
-          completo=Image.new('RGBA',(1024,1024),verde)
+          completo=Image.new('RGBA',(1024,1024),(0,0,0,0))
           completo.alpha_composite(frente)
           sizes={'mdpi':48,'hdpi':72,'xhdpi':96,'xxhdpi':144,'xxxhdpi':192}
           for fn in glob.glob(pat+'mipmap-*/ic_launcher*.png'):
