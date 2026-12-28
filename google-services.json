@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "734958517381",
+    "project_id": "famapp-ebd34",
+    "storage_bucket": "famapp-ebd34.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:734958517381:android:c22cb004d5ff8bb214bdec",
+        "android_client_info": {
+          "package_name": "com.famapp.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC5Pftq3V4OvXnXinjpBIE_BY9LyapQ7d4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
