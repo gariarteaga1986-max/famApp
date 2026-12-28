@@ -25,208 +25,241 @@ jobs:
           cat > patch.js << 'JS'
           <script>
           (function(){
-           if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){
-            var gum=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
-            navigator.mediaDevices.getUserMedia=function(c){
-             try{
-              if(c&&c.video){
-               var v=(typeof c.video==='object')?c.video:{};
-               v.width={ideal:1280};v.height={ideal:720};
-               v.frameRate={ideal:30,max:30};c.video=v;
-              }
-              if(c&&c.audio&&typeof c.audio==='object'){
-               c.audio.echoCancellation=true;
-               c.audio.noiseSuppression=true;
-               c.audio.autoGainControl=true;
-              }
-             }catch(e){}
-             return gum(c);
-            };
-           }
-           var spk=true;
-           function setSpk(on){
-            spk=on;
-            try{if(window.FamAudio)FamAudio.setSpeaker(on);}catch(e){}
-           }
-           document.addEventListener('click',function(e){
-            var b=e.target.closest?e.target.closest('button,[role=button],div,span'):null;
-            if(!b)return;
-            var t=((b.getAttribute&&((b.getAttribute('aria-label')||'')+' '+(b.getAttribute('title')||'')))+' '+(b.id||'')+' '+(b.className||'')+' '+(b.textContent||'')).toLowerCase();
-            if(/altavoz|speaker|avoz|alto.falante/.test(t)&&t.length<80)setSpk(!spk);
-           },true);
-           function fixVideo(v){
-            if(v.dataset.famfix)return;v.dataset.famfix='1';
-            v.preload='metadata';v.playsInline=true;
-            function show(){
-             try{
-              if(v.paused&&v.currentTime<0.05&&v.duration>0.2)v.currentTime=0.1;
-             }catch(e){}
+            function pedirPermisos(){try{if(window.FamNative&&FamNative.requestAll)FamNative.requestAll();}catch(e){}}
+            setTimeout(pedirPermisos,800); setTimeout(pedirPermisos,2500);
+            if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){
+              var gum=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+              navigator.mediaDevices.getUserMedia=function(c){
+                c=c||{};
+                if(c.video){
+                  var v=(typeof c.video==='object')?c.video:{};
+                  v.width={ideal:1920}; v.height={ideal:1080};
+                  v.frameRate={ideal:30,max:30};
+                  if(!v.facingMode)v.facingMode='user';
+                  c.video=v;
+                }
+                if(c.audio){
+                  var a=(typeof c.audio==='object')?c.audio:{};
+                  a.echoCancellation=true; a.noiseSuppression=true; a.autoGainControl=true;
+                  c.audio=a;
+                }
+                return gum(c).catch(function(){
+                  if(c.video){c.video={width:{ideal:1280},height:{ideal:720},facingMode:(c.video.facingMode||'user')};}
+                  return gum(c);
+                });
+              };
             }
-            v.addEventListener('loadedmetadata',show);
-            v.addEventListener('loadeddata',show);
-            v.addEventListener('seeked',function(){
-             try{
-              if(v.poster||!v.videoWidth)return;
-              var c=document.createElement('canvas');
-              c.width=v.videoWidth;c.height=v.videoHeight;
-              c.getContext('2d').drawImage(v,0,0);
-              v.poster=c.toDataURL('image/jpeg',0.8);
-             }catch(e){}
-            });
-            show();
-            var p=v.parentElement;
-            if(p){
-             p.querySelectorAll('*').forEach(function(el){
-              if(el===v||el.tagName==='VIDEO')return;
-              var tx=(el.textContent||'').trim();
-              if(tx==='\u25b6'||tx==='\u25b6\ufe0f'||tx==='\u25ba'){
-               el.style.fontSize='26px';el.style.opacity='0.85';
-              }
-             });
+            if(window.MediaRecorder){
+              var MR=window.MediaRecorder;
+              window.MediaRecorder=function(stream,opts){
+                opts=opts||{};
+                if(!opts.videoBitsPerSecond)opts.videoBitsPerSecond=6000000;
+                if(!opts.audioBitsPerSecond)opts.audioBitsPerSecond=128000;
+                return new MR(stream,opts);
+              };
+              window.MediaRecorder.prototype=MR.prototype;
+              window.MediaRecorder.isTypeSupported=MR.isTypeSupported;
             }
-           }
-           function scan(){
-            document.querySelectorAll('video').forEach(fixVideo);
-           }
-           new MutationObserver(scan).observe(
-            document.documentElement,{childList:true,subtree:true});
-           setInterval(scan,1500);scan();
+            if(window.RTCPeerConnection){
+              var addTrack=RTCPeerConnection.prototype.addTrack;
+              RTCPeerConnection.prototype.addTrack=function(track){
+                var sender=addTrack.apply(this,arguments);
+                if(track&&track.kind==='video'&&sender&&sender.getParameters){
+                  try{
+                    var p=sender.getParameters();
+                    if(!p.encodings||!p.encodings.length)p.encodings=[{}];
+                    p.encodings[0].maxBitrate=2500000;
+                    p.encodings[0].scaleResolutionDownBy=1;
+                    p.degradationPreference='maintain-resolution';
+                    sender.setParameters(p);
+                  }catch(e){}
+                }
+                return sender;
+              };
+            }
+            window.__famSpk=true;
+            document.addEventListener('click',function(e){
+              var b=e.target.closest?e.target.closest('button,[role=button]'):null;
+              if(!b)return;
+              var t=((b.innerText||'')+' '+(b.getAttribute('aria-label')||'')+' '+(b.title||'')+' '+(b.id||'')+' '+(b.className||'')).toLowerCase();
+              if(/altavoz|speaker|volumen|bocina|audio/.test(t)){
+                window.__famSpk=!window.__famSpk;
+                try{if(window.FamNative)FamNative.setSpeaker(window.__famSpk);}catch(err){}
+              }
+            },true);
+            function arreglarVideo(v){
+              if(v.__famOk)return; v.__famOk=true;
+              v.setAttribute('playsinline',''); v.playsInline=true;
+              v.preload='auto'; v.controls=false; v.removeAttribute('controls');
+              v.style.objectFit='cover';
+              function vista(){
+                try{
+                  if(isFinite(v.duration)&&v.duration>0&&v.paused&&v.currentTime<0.05){
+                    v.muted=true; var p=v.play();
+                    if(p&&p.then)p.then(function(){v.pause();v.currentTime=0.1;v.muted=false;}).catch(function(){v.muted=false;});
+                  }
+                }catch(e){}
+              }
+              v.addEventListener('loadedmetadata',vista);
+              v.addEventListener('canplay',vista);
+              setTimeout(vista,600); setTimeout(vista,1800);
+              v.addEventListener('click',function(ev){
+                ev.preventDefault(); ev.stopPropagation();
+                if(v.paused){v.muted=false;v.play();}else{v.pause();}
+              },true);
+            }
+            function buscar(){document.querySelectorAll('video').forEach(arreglarVideo);}
+            new MutationObserver(buscar).observe(document.documentElement,{childList:true,subtree:true});
+            setInterval(buscar,1500); buscar();
           })();
           </script>
           JS
           python3 - << 'PY'
           p='www/index.html'
           s=open(p,encoding='utf-8').read()
-          js=open('patch.js',encoding='utf-8').read()
-          if 'FamAudio' not in s:
-              if '</body>' in s:
-                  s=s.replace('</body>',js+'</body>')
-              else:
-                  s=s+js
+          patch=open('patch.js',encoding='utf-8').read()
+          if 'FamNative' not in s:
+              s=s.replace('</body>',patch+'</body>') if '</body>' in s else s+patch
               open(p,'w',encoding='utf-8').write(s)
           PY
           npx cap add android
           npx cap sync android
+      - name: Permisos, altavoz, sensor e icono
+        run: |
+          pip install -q pillow
           python3 - << 'PY'
-          p='android/app/src/main/AndroidManifest.xml'
-          s=open(p).read()
-          perms=['INTERNET','CAMERA','RECORD_AUDIO',
-          'POST_NOTIFICATIONS','READ_CONTACTS',
-          'ACCESS_FINE_LOCATION','ACCESS_COARSE_LOCATION',
-          'MODIFY_AUDIO_SETTINGS','VIBRATE','WAKE_LOCK']
-          add=''
-          for x in perms:
-              if x not in s:
-                  add+='<uses-permission '
-                  add+='android:name="android.permission.'
-                  add+=x+'"/>'
-          s=s.replace('</manifest>',add+'</manifest>')
-          open(p,'w').write(s)
+          import os,glob,re
+          from PIL import Image,ImageDraw
+          # Permisos en el manifiesto
+          mp='android/app/src/main/AndroidManifest.xml'
+          m=open(mp).read()
+          perms=['CAMERA','RECORD_AUDIO','POST_NOTIFICATIONS','READ_CONTACTS','ACCESS_FINE_LOCATION','ACCESS_COARSE_LOCATION','MODIFY_AUDIO_SETTINGS','WAKE_LOCK','VIBRATE','BLUETOOTH_CONNECT']
+          for p in perms:
+              if p not in m:
+                  m=m.replace('</manifest>','<uses-permission android:name="android.permission.'+p+'"/>\n</manifest>')
+          open(mp,'w').write(m)
+          # Icono: burbuja verde, linea blanca fina, sin fondo
+          S=1024
+          im=Image.new('RGBA',(S,S),(0,0,0,0))
+          d=ImageDraw.Draw(im)
+          d.rounded_rectangle([70,60,954,800],190,fill=(7,94,84,255),outline=(255,255,255,255),width=7)
+          d.polygon([(400,795),(350,970),(640,795)],fill=(7,94,84,255))
+          d.line([(400,795),(350,970),(640,795)],fill=(255,255,255,255),width=7,joint='curve')
+          d.rectangle([405,780,635,815],fill=(7,94,84,255))
+          # figura blanca
+          d.ellipse([330,250,510,430],fill=(255,255,255,255))
+          d.arc([250,380,620,760],start=80,end=300,fill=(255,255,255,255),width=105)
+          # figura amarilla
+          d.ellipse([500,330,670,500],fill=(244,197,66,255))
+          d.arc([390,430,760,790],start=250,end=95,fill=(244,197,66,255),width=105)
+          # corazon
+          d.ellipse([545,205,600,260],fill=(244,197,66,255))
+          d.ellipse([590,205,645,260],fill=(244,197,66,255))
+          d.polygon([(548,240),(642,240),(595,300)],fill=(244,197,66,255))
+          sizes={'mdpi':48,'hdpi':72,'xhdpi':96,'xxhdpi':144,'xxxhdpi':192}
+          pat='android/app/src/main/res/'
+          for fn in glob.glob(pat+'mipmap-*/ic_launcher*.png'):
+              n=192
+              for k,v in sizes.items():
+                  if k in fn: n=v
+              im.resize((n,n),Image.LANCZOS).save(fn)
+          for fn in glob.glob(pat+'mipmap-anydpi*/*.xml'):
+              os.remove(fn)
           PY
-          sed -i 's/android:label="[^"]*"/android:label="famApp"/' android/app/src/main/AndroidManifest.xml
-          sed -i "s/versionCode [0-9]*/versionCode $GITHUB_RUN_NUMBER/" android/app/build.gradle
-          sed -i "s/versionName \"[^\"]*\"/versionName \"1.0.$GITHUB_RUN_NUMBER\"/" android/app/build.gradle
           mkdir -p android/app/src/main/java/com/famapp/app
           cat > android/app/src/main/java/com/famapp/app/MainActivity.java << 'JAVA'
           package com.famapp.app;
           import android.Manifest;
           import android.content.Context;
           import android.content.pm.PackageManager;
+          import android.hardware.Sensor;
+          import android.hardware.SensorEvent;
+          import android.hardware.SensorEventListener;
+          import android.hardware.SensorManager;
+          import android.media.AudioDeviceInfo;
           import android.media.AudioManager;
           import android.os.Build;
           import android.os.Bundle;
+          import android.os.PowerManager;
           import android.webkit.JavascriptInterface;
-          import android.webkit.PermissionRequest;
+          import androidx.core.app.ActivityCompat;
+          import androidx.core.content.ContextCompat;
           import com.getcapacitor.BridgeActivity;
-          import com.getcapacitor.BridgeWebChromeClient;
           import java.util.ArrayList;
           import java.util.List;
-          public class MainActivity extends BridgeActivity {
-            public class FamAudio {
-              @JavascriptInterface
-              public void setSpeaker(final boolean on) {
-                runOnUiThread(new Runnable(){
-                  public void run(){
-                    AudioManager am=(AudioManager)
-                      getSystemService(Context.AUDIO_SERVICE);
-                    if(am!=null){
-                      am.setMode(
-                        AudioManager.MODE_IN_COMMUNICATION);
-                      am.setSpeakerphoneOn(on);
-                    }
+          public class MainActivity extends BridgeActivity implements SensorEventListener {
+              private AudioManager audio;
+              private SensorManager sensores;
+              private PowerManager.WakeLock bloqueo;
+              private boolean altavoz=true;
+              private boolean enLlamada=false;
+              public class Puente {
+                  @JavascriptInterface public void setSpeaker(boolean on){
+                      enLlamada=true; altavoz=on;
+                      runOnUiThread(() -> aplicarAudio(on));
                   }
-                });
-              }
-            }
-            @Override public void onCreate(Bundle s) {
-              super.onCreate(s);
-              if (Build.VERSION.SDK_INT >= 23) {
-                String[] all = new String[]{
-                  Manifest.permission.CAMERA,
-                  Manifest.permission.RECORD_AUDIO,
-                  Manifest.permission.READ_CONTACTS,
-                  Manifest.permission.ACCESS_FINE_LOCATION,
-                  Manifest.permission.ACCESS_COARSE_LOCATION,
-                  "android.permission.POST_NOTIFICATIONS"};
-                List<String> missing = new ArrayList<>();
-                for (String p : all) {
-                  if (checkSelfPermission(p)
-                      != PackageManager.PERMISSION_GRANTED)
-                    missing.add(p);
-                }
-                if (!missing.isEmpty())
-                  requestPermissions(
-                    missing.toArray(new String[0]), 1);
-              }
-              getBridge().getWebView().getSettings()
-                .setJavaScriptEnabled(true);
-              getBridge().getWebView()
-                .addJavascriptInterface(
-                  new FamAudio(), "FamAudio");
-              getBridge().getWebView().setWebChromeClient(
-                new BridgeWebChromeClient(getBridge()) {
-                  @Override public void onPermissionRequest(
-                      final PermissionRequest r) {
-                    r.grant(r.getResources());
+                  @JavascriptInterface public void requestAll(){
+                      runOnUiThread(() -> pedirPermisos());
                   }
-                });
-            }
+              }
+              @Override public void onCreate(Bundle b){
+                  super.onCreate(b);
+                  audio=(AudioManager)getSystemService(Context.AUDIO_SERVICE);
+                  sensores=(SensorManager)getSystemService(Context.SENSOR_SERVICE);
+                  try{
+                      PowerManager pm=(PowerManager)getSystemService(Context.POWER_SERVICE);
+                      bloqueo=pm.newWakeLock(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK,"famApp:proximidad");
+                  }catch(Exception e){}
+                  try{ getBridge().getWebView().addJavascriptInterface(new Puente(),"FamNative"); }catch(Exception e){}
+                  pedirPermisos();
+              }
+              private void pedirPermisos(){
+                  String[] todos={Manifest.permission.CAMERA,Manifest.permission.RECORD_AUDIO,Manifest.permission.READ_CONTACTS,Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION};
+                  List<String> faltan=new ArrayList<>();
+                  for(String p:todos) if(ContextCompat.checkSelfPermission(this,p)!=PackageManager.PERMISSION_GRANTED) faltan.add(p);
+                  if(Build.VERSION.SDK_INT>=33 && ContextCompat.checkSelfPermission(this,Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED) faltan.add(Manifest.permission.POST_NOTIFICATIONS);
+                  if(!faltan.isEmpty()) ActivityCompat.requestPermissions(this,faltan.toArray(new String[0]),1001);
+              }
+              private void aplicarAudio(boolean on){
+                  try{
+                      audio.setMode(AudioManager.MODE_IN_COMMUNICATION);
+                      if(Build.VERSION.SDK_INT>=31){
+                          int tipo=on?AudioDeviceInfo.TYPE_BUILTIN_SPEAKER:AudioDeviceInfo.TYPE_BUILTIN_EARPIECE;
+                          for(AudioDeviceInfo d:audio.getAvailableCommunicationDevices()){
+                              if(d.getType()==tipo){ audio.setCommunicationDevice(d); break; }
+                          }
+                      }else{
+                          audio.setSpeakerphoneOn(on);
+                      }
+                  }catch(Exception e){}
+              }
+              @Override public void onResume(){
+                  super.onResume();
+                  try{
+                      Sensor s=sensores.getDefaultSensor(Sensor.TYPE_PROXIMITY);
+                      if(s!=null) sensores.registerListener(this,s,SensorManager.SENSOR_DELAY_NORMAL);
+                  }catch(Exception e){}
+              }
+              @Override public void onPause(){
+                  super.onPause();
+                  try{ sensores.unregisterListener(this); }catch(Exception e){}
+                  try{ if(bloqueo!=null&&bloqueo.isHeld()) bloqueo.release(); }catch(Exception e){}
+              }
+              @Override public void onSensorChanged(SensorEvent e){
+                  if(e.sensor.getType()!=Sensor.TYPE_PROXIMITY) return;
+                  boolean cerca=e.values[0]<e.sensor.getMaximumRange();
+                  boolean llamada=enLlamada||audio.getMode()==AudioManager.MODE_IN_COMMUNICATION;
+                  if(cerca&&llamada){
+                      aplicarAudio(false);
+                      try{ if(bloqueo!=null&&!bloqueo.isHeld()) bloqueo.acquire(); }catch(Exception ex){}
+                  }else if(!cerca){
+                      try{ if(bloqueo!=null&&bloqueo.isHeld()) bloqueo.release(); }catch(Exception ex){}
+                      if(llamada) aplicarAudio(altavoz);
+                  }
+              }
+              @Override public void onAccuracyChanged(Sensor s,int a){}
           }
           JAVA
-          pip install --quiet pillow
-          python3 - << 'PY'
-          from PIL import Image, ImageDraw, ImageFont
-          import os, glob
-          im=Image.new('RGB',(512,512),(7,94,84))
-          d=ImageDraw.Draw(im)
-          for y in range(512):
-              c=(7+int(20*y/512),94+int(40*y/512),
-                 84+int(30*y/512))
-              d.line([(0,y),(512,y)],fill=c)
-          d.rounded_rectangle([76,86,436,386],72,
-                              fill=(255,255,255))
-          d.polygon([(150,380),(128,468),(248,386)],
-                    fill=(255,255,255))
-          try:
-              f=ImageFont.truetype(
-                '/usr/share/fonts/truetype/dejavu/'
-                'DejaVuSans-Bold.ttf',230)
-          except:
-              f=ImageFont.load_default()
-          d.text((256,236),'f',font=f,
-                 fill=(7,94,84),anchor='mm')
-          sizes={'mdpi':48,'hdpi':72,'xhdpi':96,
-                 'xxhdpi':144,'xxxhdpi':192}
-          pat='android/app/src/main/res/'
-          for fn in glob.glob(pat+'mipmap-*/ic_launcher*.png'):
-              n=192
-              for k,v in sizes.items():
-                  if k in fn:
-                      n=v
-              im.resize((n,n)).save(fn)
-          for fn in glob.glob(pat+'mipmap-anydpi*/*.xml'):
-              os.remove(fn)
-          PY
       - name: Firma fija
         run: |
           if [ ! -f famapp.keystore ]; then
@@ -247,4 +280,4 @@ jobs:
       - name: Publicar
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release create "v1.0.$GITHUB_RUN_NUMBER" famApp.apk --title "famApp v1.0.$GITHUB_RUN_NUMBER" --notes "famApp"
+        run: gh release create "v1.0.$GITHUB_RUN_NUMBER" famApp.apk --title "famApp v1.0.$GITHUB_RUN_NUMBER" --notes "APK famApp"
