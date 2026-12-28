@@ -19,7 +19,7 @@ jobs:
       - name: Crear app
         run: |
           npm init -y
-          npm i @capacitor/core@^6.0.0 @capacitor/【entity-android¦canonical_name=Android】@^6.0.0
+          npm i @capacitor/core@^6.0.0 @capacitor/android@^6.0.0
           npm i -D @capacitor/cli@^6.0.0
           echo '{"appId":"com.famapp.app","appName":"famApp","webDir":"www"}' > capacitor.config.json
           cat > patch.js << 'JS'
@@ -156,24 +156,19 @@ jobs:
               if p not in m:
                   m=m.replace('</manifest>','<uses-permission android:name="android.permission.'+p+'"/>\n</manifest>')
           open(mp,'w').write(m)
-          # Icono verde hasta los bordes, sin cuadro blanco
           S=1024
           im=Image.new('RGBA',(S,S),(7,94,84,255))
           d=ImageDraw.Draw(im)
           for y in range(S):
               d.line([(0,y),(S,y)],fill=(5+int(8*y/S),82+int(24*y/S),74+int(18*y/S),255))
-          # burbuja con linea blanca fina
           d.rounded_rectangle([110,90,914,800],200,outline=(255,255,255,255),width=8)
           d.polygon([(420,790),(375,945),(650,790)],fill=(9,102,90,255))
           d.line([(420,790),(375,945),(650,790)],fill=(255,255,255,255),width=8,joint='curve')
           d.rectangle([425,775,645,810],fill=(9,102,90,255))
-          # figura blanca
           d.ellipse([330,240,510,420],fill=(255,255,255,255))
           d.arc([250,370,620,750],start=80,end=300,fill=(255,255,255,255),width=105)
-          # figura amarilla
           d.ellipse([500,320,670,490],fill=(244,197,66,255))
           d.arc([390,420,760,780],start=250,end=95,fill=(244,197,66,255),width=105)
-          # corazon
           d.ellipse([545,195,600,250],fill=(244,197,66,255))
           d.ellipse([590,195,645,250],fill=(244,197,66,255))
           d.polygon([(548,230),(642,230),(595,290)],fill=(244,197,66,255))
