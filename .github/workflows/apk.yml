@@ -19,80 +19,93 @@ jobs:
       - name: Crear app
         run: |
           npm init -y
-          npm i @capacitor/core@^6.0.0 @capacitor/android@^6.0.0 @capacitor/app@^6.0.0 @capacitor-community/contacts@^6.0.0
+          npm i @capacitor/core@^6.0.0 @capacitor/android@^6.0.0
           npm i -D @capacitor/cli@^6.0.0
           echo '{"appId":"com.famapp.app","appName":"famApp","webDir":"www"}' > capacitor.config.json
+          python3 - << 'PY'
+          import base64
+          p='www/index.html'; s=open(p,encoding='utf-8').read()
+          js=base64.b64decode('[STRIPPED 3336 bytes]').decode()
+          if 'FamAudio' not in s:
+              s=s.replace('</body>',js+'</body>') if '</body>' in s else s+js
+              open(p,'w',encoding='utf-8').write(s)
+          PY
           npx cap add android
           npx cap sync android
-          M=android/app/src/main/AndroidManifest.xml
           python3 - << 'PY'
-          import io
-          p='android/app/src/main/AndroidManifest.xml'
-          s=open(p).read()
-          perms=['INTERNET','CAMERA','RECORD_AUDIO','POST_NOTIFICATIONS','READ_CONTACTS','ACCESS_FINE_LOCATION','ACCESS_COARSE_LOCATION','READ_MEDIA_IMAGES','READ_MEDIA_VIDEO','READ_EXTERNAL_STORAGE','MODIFY_AUDIO_SETTINGS','VIBRATE','WAKE_LOCK']
-          add=''.join(f'<uses-permission android:name="android.permission.{x}" />' for x in perms if x not in s)
+          p='android/app/src/main/AndroidManifest.xml'; s=open(p).read()
+          perms=['INTERNET','CAMERA','RECORD_AUDIO','POST_NOTIFICATIONS','READ_CONTACTS','ACCESS_FINE_LOCATION','ACCESS_COARSE_LOCATION','MODIFY_AUDIO_SETTINGS','VIBRATE','WAKE_LOCK']
+          add=''.join(f'<uses-permission android:name="android.permission.{x}"/>' for x in perms if x not in s)
           s=s.replace('</manifest>',add+'</manifest>')
           open(p,'w').write(s)
           PY
-          sed -i 's/android:label="[^"]*"/android:label="famApp"/' $M
+          sed -i 's/android:label="[^"]*"/android:label="famApp"/' android/app/src/main/AndroidManifest.xml
           sed -i "s/versionCode [0-9]*/versionCode $GITHUB_RUN_NUMBER/" android/app/build.gradle
           sed -i "s/versionName \"[^\"]*\"/versionName \"1.0.$GITHUB_RUN_NUMBER\"/" android/app/build.gradle
           mkdir -p android/app/src/main/java/com/famapp/app
           cat > android/app/src/main/java/com/famapp/app/MainActivity.java << 'JAVA'
           package com.famapp.app;
           import android.Manifest;
+          import android.content.Context;
           import android.content.pm.PackageManager;
+          import android.media.AudioManager;
           import android.os.Build;
           import android.os.Bundle;
+          import android.webkit.JavascriptInterface;
           import android.webkit.PermissionRequest;
           import com.getcapacitor.BridgeActivity;
           import com.getcapacitor.BridgeWebChromeClient;
           import java.util.ArrayList;
           import java.util.List;
           public class MainActivity extends BridgeActivity {
+            public class FamAudio {
+              @JavascriptInterface public void setSpeaker(final boolean on) {
+                runOnUiThread(new Runnable(){ public void run(){
+                  AudioManager am=(AudioManager)getSystemService(Context.AUDIO_SERVICE);
+                  if(am!=null){ am.setMode(AudioManager.MODE_IN_COMMUNICATION); am.setSpeakerphoneOn(on); }
+                }});
+              }
+            }
             @Override public void onCreate(Bundle s) {
               super.onCreate(s);
               if (Build.VERSION.SDK_INT >= 23) {
-                String[] all = new String[]{Manifest.permission.CAMERA,Manifest.permission.RECORD_AUDIO,Manifest.permission.POST_NOTIFICATIONS,Manifest.permission.READ_CONTACTS,Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION,Manifest.permission.READ_MEDIA_IMAGES,Manifest.permission.READ_MEDIA_VIDEO};
+                String[] all = new String[]{Manifest.permission.CAMERA,Manifest.permission.RECORD_AUDIO,Manifest.permission.READ_CONTACTS,Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION,"android.permission.POST_NOTIFICATIONS"};
                 List<String> missing = new ArrayList<>();
-                for (String p : all) {
-                  if (checkSelfPermission(p) != PackageManager.PERMISSION_GRANTED) missing.add(p);
-                }
+                for (String p : all) { if (checkSelfPermission(p) != PackageManager.PERMISSION_GRANTED) missing.add(p); }
                 if (!missing.isEmpty()) requestPermissions(missing.toArray(new String[0]), 1);
               }
+              getBridge().getWebView().getSettings().setJavaScriptEnabled(true);
+              getBridge().getWebView().addJavascriptInterface(new FamAudio(), "FamAudio");
               getBridge().getWebView().setWebChromeClient(new BridgeWebChromeClient(getBridge()) {
-                @Override public void onPermissionRequest(PermissionRequest r) { r.grant(r.getResources()); }
+                @Override public void onPermissionRequest(final PermissionRequest r) { r.grant(r.getResources()); }
               });
             }
           }
           JAVA
           pip install --quiet pillow
           python3 - << 'PY'
-          from PIL import Image, ImageDraw
+          from PIL import Image, ImageDraw, ImageFont
           import os, glob
-          im=Image.new('RGBA',(512,512),(0,0,0,0)); d=ImageDraw.Draw(im)
-          d.rounded_rectangle([36,36,476,420],90,fill=(30,136,229,255))
-          d.polygon([(110,400),(90,500),(230,420)],fill=(30,136,229,255))
-          d.ellipse([150,170,240,260],fill=(255,255,255,255))
-          d.ellipse([272,170,362,260],fill=(255,213,79,255))
-          d.rounded_rectangle([140,255,250,390],45,fill=(255,255,255,255))
-          d.rounded_rectangle([262,255,372,390],45,fill=(255,213,79,255))
-          d.arc([165,240,347,370],20,160,fill=(30,136,229,255),width=18)
-          d.ellipse([330,78,382,130],fill=(229,57,53,255))
-          d.ellipse([368,78,420,130],fill=(229,57,53,255))
-          d.polygon([(332,112),(418,112),(375,172)],fill=(229,57,53,255))
-          for f in glob.glob('android/app/src/main/res/mipmap-*/ic_launcher*.png'):
-              s={'mdpi':48,'hdpi':72,'xhdpi':96,'xxhdpi':144,'xxxhdpi':192}
-              n=next((v for k,v in s.items() if k in f),192)
-              im.resize((n,n)).save(f)
-          for f in glob.glob('android/app/src/main/res/mipmap-anydpi*/*.xml'):
-              os.remove(f)
+          im=Image.new('RGB',(512,512),(7,94,84)); d=ImageDraw.Draw(im)
+          for y in range(512):
+              d.line([(0,y),(512,y)],fill=(7+int(20*y/512),94+int(40*y/512),84+int(30*y/512)))
+          d.rounded_rectangle([76,86,436,386],72,fill=(255,255,255))
+          d.polygon([(150,380),(128,468),(248,386)],fill=(255,255,255))
+          try: f=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',230)
+          except: f=ImageFont.load_default()
+          d.text((256,236),'f',font=f,fill=(7,94,84),anchor='mm')
+          for fn in glob.glob('android/app/src/main/res/mipmap-*/ic_launcher*.png'):
+              sizes={'mdpi':48,'hdpi':72,'xhdpi':96,'xxhdpi':144,'xxxhdpi':192}
+              n=next((v for k,v in sizes.items() if k in fn),192)
+              im.resize((n,n)).save(fn)
+          for fn in glob.glob('android/app/src/main/res/mipmap-anydpi*/*.xml'):
+              os.remove(fn)
           PY
       - name: Firma fija
         run: |
           if [ ! -f famapp.keystore ]; then
             keytool -genkeypair -v -keystore famapp.keystore -alias famapp -keyalg RSA -keysize 2048 -validity 10000 -storepass famapp123 -keypass famapp123 -dname "CN=famApp"
-            git config user.name actions
+            git config user.name acciones
             git config user.email actions@example.com
             git add famapp.keystore
             git commit -m "Firma fija" || true
