@@ -25,7 +25,7 @@ jobs:
           python3 - << 'PY'
           import base64
           p='www/index.html'; s=open(p,encoding='utf-8').read()
-          js=base64.b64decode('[STRIPPED 3336 bytes]').decode()
+          js=base64.b64decode('[STRIPPED 2496 bytes]').decode()
           if 'FamAudio' not in s:
               s=s.replace('</body>',js+'</body>') if '</body>' in s else s+js
               open(p,'w',encoding='utf-8').write(s)
