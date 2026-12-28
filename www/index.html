@@ -1,6 +1,6 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-<title>【entity-famApp¦canonical_name=famApp】</title>
+<title>famApp</title>
 <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
 <style>
 :root{--bg:#0b141a;--panel:#111b21;--panel2:#202c33;--text:#e9edef;--sub:#8696a0;--line:#1f2c34;--green:#00a884}
@@ -73,7 +73,7 @@ label.file{display:block;background:var(--panel2);border-radius:12px;padding:14p
 
 <div id="register" style="display:none"><div class="card">
 <svg class="logo" viewBox="0 0 100 100"><path d="M50 4C25 4 6 22 6 44c0 12 6 23 16 30L18 92l20-9c4 1 8 2 12 2 25 0 44-18 44-41S75 4 50 4z" fill="#1e88e5"/><text x="50" y="58" font-size="34" text-anchor="middle">🫂</text><text x="68" y="28" font-size="17">❤️</text></svg>
-<h2 id="rTitle">Bienvenido a 【entity-famApp¦canonical_name=famApp】</h2><p style="color:var(--sub)" id="rSub">Regístrate con tu número</p>
+<h2 id="rTitle">Bienvenido a famApp</h2><p style="color:var(--sub)" id="rSub">Regístrate con tu número</p>
 <input id="rname" placeholder="Tu nombre"><input id="rphone" placeholder="Tu número" inputmode="tel">
 <button class="btn" id="rBtn" onclick="register()">Registrarme</button></div></div>
 
@@ -119,6 +119,7 @@ label.file{display:block;background:var(--panel2);border-radius:12px;padding:14p
 <button onclick="openCamera()"><i style="background:#db2777">📷</i><span id="aCamera">Cámara</span></button>
 <button onclick="pick('image/*','image')"><i style="background:#7c3aed">🖼️</i><span id="aPhoto">Foto</span></button>
 <button onclick="pick('video/*','video')"><i style="background:#ea580c">🎥</i><span id="aVideo">Vídeo</span></button>
+<button onclick="videoNote()"><i style="background:#0891b2">🎬</i><span id="aVNote">Vídeo nota</span></button>
 <button onclick="sendGif()"><i style="background:#0284c7">GIF</i>GIF</button>
 <button onclick="sheet('attach',false);togglePanel('emoji')"><i style="background:#eab308">😀</i>Emoji</button>
 <button onclick="sheet('attach',false);togglePanel('sticker')"><i style="background:#16a34a">❤️</i>Sticker</button>
@@ -151,11 +152,11 @@ let S=JSON.parse(localStorage.getItem('famApp2')||'{}');
 S.contacts=S.contacts||[];S.msgs=S.msgs||{};S.calls=S.calls||[];S.moments=S.moments||[];
 S.set=Object.assign({online:true,photo:true,receipts:true,moments:true,notif:true,tone:'ding',customSound:'',customName:'',theme:'dark',lang:'es'},S.set||{});
 const L={
-es:{chats:'Mensajes',moments:'Momentos',calls:'Llamadas',settings:'Ajustes',search:'Buscar',myMoment:'Mi momento',online:'● En línea',offline:'○ Sin conexión',write:'Escribe un mensaje',camera:'Cámara',photo:'Foto',video:'Vídeo',voice:'Voz',call:'Llamar',vcall:'Videollamada',close:'Cerrar',privacy:'Privacidad',notif:'Notificaciones',storage:'Almacenamiento y datos',profilePhoto:'Foto de perfil',changePhoto:'Cambiar foto',language:'Idioma',theme:'Tema',dark:'Oscuro',light:'Claro',welcome:'Bienvenido a famApp',regSub:'Regístrate con tu número',yourName:'Tu nombre',yourNumber:'Tu número',register:'Registrarme',postMoment:'＋ Publicar momento',noContacts:'Todavía no tienes contactos.<br>Toca 💬 y agrega el primero.',tapChat:'Toca para chatear'},
-pt:{chats:'Mensagens',moments:'Momentos',calls:'Chamadas',settings:'Configurações',search:'Buscar',myMoment:'Meu momento',online:'● Online',offline:'○ Sem conexão',write:'Escreva uma mensagem',camera:'Câmera',photo:'Foto',video:'Vídeo',voice:'Voz',call:'Ligar',vcall:'Videochamada',close:'Fechar',privacy:'Privacidade',notif:'Notificações',storage:'Armazenamento e dados',profilePhoto:'Foto de perfil',changePhoto:'Trocar foto',language:'Idioma',theme:'Tema',dark:'Escuro',light:'Claro',welcome:'Bem-vindo ao famApp',regSub:'Cadastre-se com seu número',yourName:'Seu nome',yourNumber:'Seu número',register:'Cadastrar',postMoment:'＋ Publicar momento',noContacts:'Você ainda não tem contatos.<br>Toque 💬 e adicione o primeiro.',tapChat:'Toque para conversar'},
-en:{chats:'Messages',moments:'Moments',calls:'Calls',settings:'Settings',search:'Search',myMoment:'My moment',online:'● Online',offline:'○ Offline',write:'Type a message',camera:'Camera',photo:'Photo',video:'Video',voice:'Voice',call:'Call',vcall:'Video call',close:'Close',privacy:'Privacy',notif:'Notifications',storage:'Storage and data',profilePhoto:'Profile photo',changePhoto:'Change photo',language:'Language',theme:'Theme',dark:'Dark',light:'Light',welcome:'Welcome to famApp',regSub:'Register with your number',yourName:'Your name',yourNumber:'Your number',register:'Register',postMoment:'＋ Post moment',noContacts:'No contacts yet.<br>Tap 💬 and add the first one.',tapChat:'Tap to chat'}};
+es:{chats:'Mensajes',moments:'Momentos',calls:'Llamadas',settings:'Ajustes',search:'Buscar',myMoment:'Mi momento',online:'● En línea',offline:'○ Sin conexión',write:'Escribe un mensaje',camera:'Cámara',photo:'Foto',video:'Vídeo',vnote:'Vídeo nota',voice:'Voz',call:'Llamar',vcall:'Videollamada',close:'Cerrar',privacy:'Privacidad',notif:'Notificaciones',storage:'Almacenamiento y datos',profilePhoto:'Foto de perfil',changePhoto:'Cambiar foto',language:'Idioma',theme:'Tema',dark:'Oscuro',light:'Claro',welcome:'Bienvenido a famApp',regSub:'Regístrate con tu número',yourName:'Tu nombre',yourNumber:'Tu número',register:'Registrarme',postMoment:'＋ Publicar momento',noContacts:'Todavía no tienes contactos.<br>Toca 💬 y agrega el primero.',tapChat:'Toca para chatear',mute:'Silenciar',unmute:'Quitar silencio',archive:'Archivar',unarchive:'Desarchivar',block:'Bloquear',unblock:'Desbloquear',disappear:'Borrado programado'},
+pt:{chats:'Mensagens',moments:'Momentos',calls:'Chamadas',settings:'Configurações',search:'Buscar',myMoment:'Meu momento',online:'● Online',offline:'○ Sem conexão',write:'Escreva uma mensagem',camera:'Câmera',photo:'Foto',video:'Vídeo',vnote:'Vídeo nota',voice:'Voz',call:'Ligar',vcall:'Videochamada',close:'Fechar',privacy:'Privacidade',notif:'Notificações',storage:'Armazenamento e dados',profilePhoto:'Foto de perfil',changePhoto:'Trocar foto',language:'Idioma',theme:'Tema',dark:'Escuro',light:'Claro',welcome:'Bem-vindo ao famApp',regSub:'Cadastre-se com seu número',yourName:'Seu nome',yourNumber:'Seu número',register:'Cadastrar',postMoment:'＋ Publicar momento',noContacts:'Você ainda não tem contatos.<br>Toque 💬 e adicione o primeiro.',tapChat:'Toque para conversar',mute:'Silenciar',unmute:'Reativar som',archive:'Arquivar',unarchive:'Desarquivar',block:'Bloquear',unblock:'Desbloquear',disappear:'Mensagens temporárias'},
+en:{chats:'Messages',moments:'Moments',calls:'Calls',settings:'Settings',search:'Search',myMoment:'My moment',online:'● Online',offline:'○ Offline',write:'Type a message',camera:'Camera',photo:'Photo',video:'Video',vnote:'Video note',voice:'Voice',call:'Call',vcall:'Video call',close:'Close',privacy:'Privacy',notif:'Notifications',storage:'Storage and data',profilePhoto:'Profile photo',changePhoto:'Change photo',language:'Language',theme:'Theme',dark:'Dark',light:'Light',welcome:'Welcome to famApp',regSub:'Register with your number',yourName:'Your name',yourNumber:'Your number',register:'Register',postMoment:'＋ Post moment',noContacts:'No contacts yet.<br>Tap 💬 and add the first one.',tapChat:'Tap to chat',mute:'Mute',unmute:'Unmute',archive:'Archive',unarchive:'Unarchive',block:'Block',unblock:'Unblock',disappear:'Disappearing messages'}};
 const t=k=>(L[S.set.lang]||L.es)[k]||k;
-let cur=null,client=null,presence={},rec=null,chunks=[],recKind='',pc=null,localStream=null,callPeer=null,callVideo=false,incoming=null,currentTab='chats',camStream=null,camFacing='user',camRec=null;
+let cur=null,client=null,presence={},rec=null,chunks=[],pc=null,localStream=null,callPeer=null,callVideo=false,incoming=null,currentTab='chats',camStream=null,camFacing='user',camRec=null,pressTimer=null,longPressed=false;
 const $=id=>document.getElementById(id),esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const digits=s=>String(s||'').replace(/\D/g,'');
 function save(){localStorage.setItem('famApp2',JSON.stringify(S))}
@@ -163,7 +164,7 @@ function applyLook(){document.body.classList.toggle('light',S.set.theme==='light
 $('nChats').textContent=t('chats');$('nMoments').textContent=t('moments');$('nCalls').textContent=t('calls');$('nSettings').textContent=t('settings');
 $('title').textContent=t(currentTab==='chats'?'chats':currentTab==='momentos'?'moments':currentTab==='llamadas'?'calls':'settings');
 $('q').placeholder=t('search');$('myMoment').textContent=t('myMoment');$('text').placeholder=t('write');
-$('aCamera').textContent=t('camera');$('aPhoto').textContent=t('photo');$('aVideo').textContent=t('video');$('aVoice').textContent=t('voice');
+$('aCamera').textContent=t('camera');$('aPhoto').textContent=t('photo');$('aVideo').textContent=t('video');$('aVNote').textContent=t('vnote');$('aVoice').textContent=t('voice');
 $('aCall').textContent=t('call');$('aVCall').textContent=t('vcall');$('closeBtn').textContent=t('close');
 $('viewerTitle').textContent=t('profilePhoto');$('changePhotoBtn').textContent=t('changePhoto');
 $('rTitle').textContent=t('welcome');$('rSub').textContent=t('regSub');$('rname').placeholder=t('yourName');$('rphone').placeholder=t('yourNumber');$('rBtn').textContent=t('register');
@@ -200,7 +201,7 @@ function ensureC(phone,name,photo){let c=findC(phone);if(!c){c={name:name||phone
 if(name)c.name=name;if(photo)c.photo=photo;return c}
 function handle(d){if(d.type==='call-offer'){incoming=d;showIncoming();return}
 if(d.type==='call-answer'&&pc){pc.setRemoteDescription(d.sdp);$('callState').textContent='●';return}
-if(d.type==='call-ice'&&pc&&d.candidate){pc.addIceCandidate(d.candidate);return}
+if(d.type==='call-ice'&&pc&&d.candidate){pc.addIceCandidate(d.candidate).catch(()=>{});return}
 if(d.type==='call-end'){endCallUI();return}
 let c=ensureC(d.from,d.name,d.photo);if(c.blocked)return;
 if(d.type==='moment'){S.moments.unshift({name:d.name,phone:d.from,body:d.body,photo:d.photo,ts:Date.now()});save();renderMoments();return}
@@ -226,12 +227,16 @@ $('nav-'+id).classList.add('on');applyLook();renderAll()}
 function renderAll(){if(!S.me)return;$('myAvatar').innerHTML=avatarHTML(S.me);$('momentAvatar').innerHTML=avatarHTML(S.me,62);
 $('onlineTxt').style.display=S.set.online?'block':'none';renderChats();renderMoments();renderCalls();renderSettings()}
 function lastMsg(phone){let a=S.msgs[phone]||[];return a[a.length-1]}
-function preview(m){if(!m)return t('tapChat');return{image:'🖼️ '+t('photo'),video:'🎥 '+t('video'),audio:'🎤 '+t('voice'),videonote:'🎬 '+t('video'),sticker:m.body,gif:'GIF '+m.body}[m.type]||m.body}
+function preview(m){if(!m)return t('tapChat');return{image:'🖼️ '+t('photo'),video:'🎥 '+t('video'),audio:'🎤 '+t('voice'),videonote:'🎬 '+t('vnote'),sticker:m.body,gif:'GIF '+m.body}[m.type]||m.body}
+function pressStart(phone){longPressed=false;clearTimeout(pressTimer);
+pressTimer=setTimeout(()=>{longPressed=true;if(navigator.vibrate)navigator.vibrate(40);contactOptions(phone)},550)}
+function pressEnd(){clearTimeout(pressTimer)}
 function renderChats(){if(!S.me)return;let q=($('q').value||'').toLowerCase();
 let list=S.contacts.filter(c=>!c.archived&&c.name.toLowerCase().includes(q));
 let arch=S.contacts.filter(c=>c.archived);
-$('chatList').innerHTML=(arch.length?`<div class="sub" style="padding:10px 2px">🗄️ (${arch.length})</div>`:'')+
-(list.length?list.map(c=>{let m=lastMsg(c.phone);return `<button class="row" onclick="openChat('${c.phone}')" oncontextmenu="event.preventDefault();contactOptions('${c.phone}')">
+$('chatList').innerHTML=(arch.length?`<div class="sub" style="padding:10px 2px">🗄️ ${t('archive')} (${arch.length})</div>`+
+arch.map(c=>`<button class="row" onclick="if(!longPressed)openChat('${c.phone}')" ontouchstart="pressStart('${c.phone}')" ontouchend="pressEnd()" ontouchmove="pressEnd()" oncontextmenu="event.preventDefault();contactOptions('${c.phone}')">${avatarHTML(c)}<span class="grow"><b>${esc(c.name)}</b></span></button>`).join(''):'')+
+(list.length?list.map(c=>{let m=lastMsg(c.phone);return `<button class="row" onclick="if(!longPressed)openChat('${c.phone}')" ontouchstart="pressStart('${c.phone}')" ontouchend="pressEnd()" ontouchmove="pressEnd()" oncontextmenu="event.preventDefault();contactOptions('${c.phone}')">
 ${avatarHTML(c)}<span class="grow"><b>${esc(c.name)} ${c.muted?'🔇':''}</b><div class="sub">${presence[c.phone]&&presence[c.phone].online?'🟢 '+t('online').slice(2)+' · ':''}${esc(preview(m))}</div></span>
 <span class="time">${m?new Date(m.ts).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):''}</span></button>`}).join('')
 :'<div class="empty">'+t('noContacts')+'</div>')}
@@ -278,9 +283,11 @@ img.onload=()=>{let s=Math.min(1,max/Math.max(img.width,img.height));
 let cv=document.createElement('canvas');cv.width=img.width*s;cv.height=img.height*s;
 cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);cb(cv.toDataURL('image/jpeg',.82))};img.src=url}
 async function openCamera(){sheet('attach',false);
-try{camStream=await navigator.mediaDevices.getUserMedia({audio:true,video:{facingMode:camFacing,width:{ideal:640},height:{ideal:640}}});
-$('camVideo').srcObject=camStream;$('cam').style.display='flex'}
-catch(e){alert('📷 '+t('camera'))}}
+try{camStream=await navigator.mediaDevices.getUserMedia({audio:true,video:{facingMode:camFacing,width:{ideal:640},height:{ideal:640}}})}
+catch(e){try{camStream=await navigator.mediaDevices.getUserMedia({audio:true,video:true})}
+catch(e2){return alert('📷 '+t('camera')+' '+e2.name)}}
+$('camVideo').srcObject=camStream;$('cam').style.display='flex';$('camRecBtn').textContent='⏺'}
+async function videoNote(){await openCamera();if(camStream)camRecord()}
 function closeCamera(){if(camRec&&camRec.state!=='inactive')camRec.stop();
 if(camStream)camStream.getTracks().forEach(x=>x.stop());camStream=null;$('cam').style.display='none'}
 function flipCam(){camFacing=camFacing==='user'?'environment':'user';closeCamera();openCamera()}
@@ -300,18 +307,18 @@ rec.ondataavailable=e=>chunks.push(e.data);
 rec.onstop=()=>{stream.getTracks().forEach(x=>x.stop());$('micBtn').classList.remove('rec');$('micBtn').textContent='🎤';
 let blob=new Blob(chunks,{type:rec.mimeType});let r=new FileReader();r.onload=()=>sendMsg('audio',r.result);r.readAsDataURL(blob);rec=null};
 rec.start();$('micBtn').classList.add('rec');$('micBtn').textContent='⏹'}
-catch(e){alert('🎤')}}
+catch(e){alert('🎤 '+e.name)}}
 function contactOptions(phone){let c=findC(phone);let el=$('contactSheet');
 el.innerHTML=`<h3>${esc(c.name)}</h3>
-<button class="setrow" onclick="toggleMute('${phone}')"><span class="ic">🔇</span><span class="grow">${c.muted?'🔊':'🔇'}</span></button>
-<button class="setrow" onclick="toggleArchive('${phone}')"><span class="ic">🗄️</span><span class="grow">${c.archived?'↩️':'🗄️'}</span></button>
-<button class="setrow" onclick="toggleBlock('${phone}')"><span class="ic">🚫</span><span class="grow">${c.blocked?'✅':'🚫'}</span></button>
-<button class="setrow" onclick="disappear('${phone}')"><span class="ic">⏱️</span><span class="grow">⏱️<small>${c.disappear?c.disappear+'s':'0'}</small></span></button>
+<button class="setrow" onclick="toggleMute('${phone}')"><span class="ic">🔇</span><span class="grow"><b>${c.muted?t('unmute'):t('mute')}</b></span></button>
+<button class="setrow" onclick="toggleArchive('${phone}')"><span class="ic">🗄️</span><span class="grow"><b>${c.archived?t('unarchive'):t('archive')}</b></span></button>
+<button class="setrow" onclick="toggleBlock('${phone}')"><span class="ic">🚫</span><span class="grow"><b>${c.blocked?t('unblock'):t('block')}</b></span></button>
+<button class="setrow" onclick="disappear('${phone}')"><span class="ic">⏱️</span><span class="grow"><b>${t('disappear')}</b><small>${c.disappear?c.disappear+'s':'0'}</small></span></button>
 <button class="btn" onclick="sheet('contactSheet',false)">${t('close')}</button>`;sheet('contactSheet',true)}
 function toggleMute(p){let c=findC(p);c.muted=!c.muted;save();sheet('contactSheet',false);renderChats()}
 function toggleArchive(p){let c=findC(p);c.archived=!c.archived;save();sheet('contactSheet',false);renderChats()}
 function toggleBlock(p){let c=findC(p);c.blocked=!c.blocked;save();sheet('contactSheet',false);renderChats()}
-function disappear(p){let v=prompt('⏱️ s','0');let c=findC(p);c.disappear=Math.max(0,parseInt(v)||0);save();sheet('contactSheet',false);renderChats()}
+function disappear(p){let v=prompt(t('disappear')+' (s)','0');let c=findC(p);c.disappear=Math.max(0,parseInt(v)||0);save();sheet('contactSheet',false);renderChats()}
 function viewMyPhoto(){if(S.me.photo){$('viewerImg').src=S.me.photo;$('viewer').style.display='flex'}else changePhoto()}
 function viewChatPhoto(){let c=findC(cur);if(c&&c.photo){$('viewerImg').src=c.photo;$('viewer').style.display='flex'}}
 function changePhoto(){let f=$('filePick');f.accept='image/*';
@@ -373,28 +380,34 @@ detail(t('storage'),`<div style="padding:16px;line-height:1.8">💬 <b>${count}<
 💾 <b>${(bytes/1024/1024).toFixed(2)} MB</b><br><br>
 <button class="btn" onclick="if(confirm('💬 🗑️')){S.msgs={};save();refreshDetail()}">💬 🗑️</button><br><br>
 <button class="btn" onclick="if(confirm('◎ 🗑️')){S.moments=[];save();refreshDetail()}">◎ 🗑️</button></div>`)}
-async function makePC(peer){pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
+async function makePC(peer){pc=new RTCPeerConnection({iceServers:[
+{urls:'stun:stun.l.google.com:19302'},
+{urls:'turn:openrelay.metered.ca:80',username:'openrelayproject',credential:'openrelayproject'},
+{urls:'turn:openrelay.metered.ca:443',username:'openrelayproject',credential:'openrelayproject'}]});
 pc.onicecandidate=e=>{if(e.candidate)sendTo(peer,{type:'call-ice',candidate:e.candidate})};
 pc.ontrack=e=>{$('remoteVideo').srcObject=e.streams[0]};
 localStream=await navigator.mediaDevices.getUserMedia({audio:true,video:callVideo?{facingMode:'user'}:false});
 $('localVideo').srcObject=localStream;localStream.getTracks().forEach(x=>pc.addTrack(x,localStream))}
+function waitIce(){return new Promise(r=>{if(!pc||pc.iceGatheringState==='complete')return r();
+let done=false;pc.onicegatheringstatechange=()=>{if(pc.iceGatheringState==='complete'&&!done){done=true;r()}};
+setTimeout(()=>{if(!done){done=true;r()}},3500)})}
 function showCall(name,state,buttons){$('call').style.display='flex';$('callName').textContent=name;
 $('callState').textContent=state;$('callBtns').innerHTML=buttons;
 $('remoteVideo').style.display=callVideo?'block':'none';$('localVideo').style.display=callVideo?'block':'none'}
 async function startCall(video){if(!cur)return;callPeer=cur;callVideo=video;let c=findC(cur);
-try{await makePC(cur);let offer=await pc.createOffer();await pc.setLocalDescription(offer);
-sendTo(cur,{type:'call-offer',sdp:offer,video});
-S.calls.unshift({name:c.name,phone:cur,video,ts:Date.now()});save();
-showCall(c.name,video?'📹…':'📞…','<button class="hang" onclick="hangUp()">📞</button>')}
-catch(e){alert('🎤📷')}}
+showCall(c.name,video?'📹…':'📞…','<button class="hang" onclick="hangUp()">📞</button>');
+try{await makePC(cur);let offer=await pc.createOffer();await pc.setLocalDescription(offer);await waitIce();
+sendTo(cur,{type:'call-offer',sdp:pc.localDescription,video});
+S.calls.unshift({name:c.name,phone:cur,video,ts:Date.now()});save()}
+catch(e){endCallUI();alert('📞 '+e.name)}}
 function showIncoming(){callPeer=incoming.from;callVideo=!!incoming.video;playSound();
 showCall(incoming.name||incoming.from,incoming.video?'📹':'📞',
 '<button class="accept" onclick="acceptCall()">📞</button><button class="hang" onclick="hangUp()">📞</button>')}
 async function acceptCall(){try{await makePC(callPeer);await pc.setRemoteDescription(incoming.sdp);
-let ans=await pc.createAnswer();await pc.setLocalDescription(ans);
-sendTo(callPeer,{type:'call-answer',sdp:ans});
+let ans=await pc.createAnswer();await pc.setLocalDescription(ans);await waitIce();
+sendTo(callPeer,{type:'call-answer',sdp:pc.localDescription});
 showCall(incoming.name,'●','<button class="hang" onclick="hangUp()">📞</button>')}
-catch(e){alert('🎤📷')}}
+catch(e){alert('📞 '+e.name)}}
 function hangUp(){if(callPeer)sendTo(callPeer,{type:'call-end'});endCallUI()}
 function endCallUI(){$('call').style.display='none';if(localStream)localStream.getTracks().forEach(x=>x.stop());
 if(pc)pc.close();pc=null;localStream=null;incoming=null}
