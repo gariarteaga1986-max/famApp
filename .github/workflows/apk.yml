@@ -85,7 +85,7 @@ jobs:
             }
             if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){
               var gum=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
-              navigator.mediaDevices.getUserMedia=function(c){
+              navigator.mediaDevices.getUserMediax=function(c){
                 c=c||{};
                 if(window.__famGrabando)window.__famGum=Date.now();
                 if(c.video){
@@ -195,7 +195,7 @@ jobs:
               if(v.__famOk)return; v.__famOk=true;
               v.setAttribute('playsinline',''); v.playsInline=true;
               v.preload='auto'; v.controls=false; v.removeAttribute('controls');
-              v.style.objectFit='contain'; v.style.background='#000';
+              v.style.objectFit='cover'; v.style.background='#000';
               function vista(){
                 try{
                   if(isFinite(v.duration)&&v.duration>0&&v.paused){
@@ -324,7 +324,7 @@ jobs:
               });
             }catch(e){}
           })();
-          </script>
+          </script><style>.sendbar{transform:none!important}</style>
           JS
           python3 - << 'PY'
           p='www/index.html'
