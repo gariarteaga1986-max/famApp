@@ -47,7 +47,7 @@ jobs:
               };
             }
             var st=document.createElement('style');
-            st.textContent='video::-webkit-media-controls{display:none!important}video::-webkit-media-controls-enclosure{display:none!important}';
+            st.textContent='video::-webkit-media-controls{display:none!important}video::-webkit-media-controls-enclosure{display:none!important}video::-webkit-media-controls-overlay-play-button{display:none!important}video::-webkit-media-controls-start-playback-button{display:none!important}';
             document.head.appendChild(st);
             function pedirPermisos(){try{if(window.FamNative&&FamNative.requestAll)FamNative.requestAll();}catch(e){}}
             setTimeout(pedirPermisos,800); setTimeout(pedirPermisos,2500);
@@ -70,25 +70,35 @@ jobs:
             window.addEventListener('popstate',function(){
               if(window.__famAtras()){try{history.pushState({fam:1},'');}catch(e){}}
             });
-            var fuente=null, lienzo=null, salida=null, realAnterior=null;
+            window.__famGrabando=false;
+            window.__famGum=0;
+            var fuente=null, lienzo=null, ctx=null, salida=null, realAnterior=null, ultimoLado='';
             function dibujar(){
               if(fuente&&lienzo&&fuente.readyState>=2){
-                var ctx=lienzo.getContext('2d');
-                var vw=fuente.videoWidth||720, vh=fuente.videoHeight||1280;
+                var vw=fuente.videoWidth||540, vh=fuente.videoHeight||960;
                 var esc=Math.max(lienzo.width/vw,lienzo.height/vh);
                 var w=vw*esc, h=vh*esc;
-                ctx.fillStyle='#000'; ctx.fillRect(0,0,lienzo.width,lienzo.height);
                 ctx.drawImage(fuente,(lienzo.width-w)/2,(lienzo.height-h)/2,w,h);
               }
-              requestAnimationFrame(dibujar);
+              if(fuente&&fuente.requestVideoFrameCallback)fuente.requestVideoFrameCallback(dibujar);
+              else requestAnimationFrame(dibujar);
             }
             if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){
               var gum=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
               navigator.mediaDevices.getUserMedia=function(c){
                 c=c||{};
+                if(window.__famGrabando)window.__famGum=Date.now();
                 if(c.video){
                   var v=(typeof c.video==='object')?c.video:{};
-                  v.width={ideal:1280}; v.height={ideal:720};
+                  var lado='user';
+                  if(typeof v.facingMode==='string')lado=v.facingMode;
+                  else if(v.facingMode&&v.facingMode.ideal)lado=v.facingMode.ideal;
+                  else if(v.facingMode&&v.facingMode.exact)lado=v.facingMode.exact;
+                  if(realAnterior&&ultimoLado&&lado!==ultimoLado){
+                    realAnterior.getVideoTracks().forEach(function(t){try{t.stop();}catch(e){}});
+                  }
+                  ultimoLado=lado;
+                  v.width={ideal:720}; v.height={ideal:1280};
                   v.frameRate={ideal:30,max:30};
                   if(!v.facingMode)v.facingMode='user';
                   c.video=v;
@@ -99,7 +109,7 @@ jobs:
                   c.audio=a;
                 }
                 return gum(c).catch(function(){
-                  if(c.video){c.video={width:{ideal:1280},height:{ideal:720},facingMode:(c.video.facingMode||'user')};}
+                  if(c.video){c.video={facingMode:(c.video.facingMode||'user')};}
                   return gum(c);
                 }).then(function(real){
                   if(!c.video||!real.getVideoTracks().length)return real;
@@ -107,7 +117,9 @@ jobs:
                     fuente=document.createElement('video');
                     fuente.muted=true; fuente.playsInline=true; fuente.setAttribute('playsinline','');
                     lienzo=document.createElement('canvas');
-                    lienzo.width=720; lienzo.height=1280;
+                    lienzo.width=540; lienzo.height=960;
+                    ctx=lienzo.getContext('2d',{alpha:false,desynchronized:true});
+                    ctx.fillStyle='#000'; ctx.fillRect(0,0,540,960);
                     salida=lienzo.captureStream(30);
                     var vt=salida.getVideoTracks()[0];
                     if(vt)vt.stop=function(){};
@@ -120,30 +132,29 @@ jobs:
                   salida.getAudioTracks().forEach(function(t){salida.removeTrack(t);});
                   real.getAudioTracks().forEach(function(t){salida.addTrack(t);});
                   if(viejo&&viejo!==real){
-                    setTimeout(function(){viejo.getTracks().forEach(function(t){try{t.stop();}catch(e){}});},300);
+                    viejo.getTracks().forEach(function(t){try{t.stop();}catch(e){}});
                   }
                   return salida;
                 });
               };
             }
-            window.__famGrabando=false;
-            window.__famCambiando=0;
-            document.addEventListener('click',function(e){
-              if(window.__famGrabando&&e.clientX<window.innerWidth*0.28&&e.clientY>window.innerHeight*0.72){
-                window.__famCambiando=Date.now();
-              }
-            },true);
             if(window.MediaRecorder){
               var MR=window.MediaRecorder;
               var stopOrig=MR.prototype.stop;
+              var pauseOrig=MR.prototype.pause;
+              function cambiando(){return window.__famGum&&Date.now()-window.__famGum<3000;}
               MR.prototype.stop=function(){
-                if(window.__famCambiando&&Date.now()-window.__famCambiando<2500)return;
+                if(cambiando())return;
                 window.__famGrabando=false;
                 return stopOrig.call(this);
               };
+              MR.prototype.pause=function(){
+                if(cambiando())return;
+                return pauseOrig.call(this);
+              };
               window.MediaRecorder=function(stream,opts){
                 opts=opts||{};
-                if(!opts.videoBitsPerSecond)opts.videoBitsPerSecond=6000000;
+                if(!opts.videoBitsPerSecond)opts.videoBitsPerSecond=4000000;
                 if(!opts.audioBitsPerSecond)opts.audioBitsPerSecond=128000;
                 var rec=new MR(stream,opts);
                 rec.addEventListener('start',function(){window.__famGrabando=true;});
@@ -215,6 +226,103 @@ jobs:
             function buscar(){document.querySelectorAll('video').forEach(arreglarVideo);}
             new MutationObserver(buscar).observe(document.documentElement,{childList:true,subtree:true});
             setInterval(buscar,1500); buscar();
+            try{
+              var flecha=document.createElement('button');
+              flecha.id='famEnviar';
+              flecha.textContent='➤';
+              flecha.style.cssText='position:fixed;z-index:99999;width:48px;height:48px;border-radius:50%;border:0;background:#00a884;color:#fff;font-size:20px;display:none;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.4)';
+              document.body.appendChild(flecha);
+              function campoTexto(){
+                var c=document.querySelectorAll('textarea,input[type=text],input:not([type])');
+                for(var i=0;i<c.length;i++){
+                  var r=c[i].getBoundingClientRect();
+                  if(r.width>80&&r.height>20&&r.bottom>window.innerHeight*0.4)return c[i];
+                }
+                return null;
+              }
+              function mostrarFlecha(){
+                var c=campoTexto();
+                if(c&&c.value&&c.value.trim()){
+                  var r=c.getBoundingClientRect();
+                  flecha.style.left=Math.min(r.right+6,window.innerWidth-54)+'px';
+                  flecha.style.top=(r.top+(r.height-48)/2)+'px';
+                  flecha.style.display='flex';
+                }else flecha.style.display='none';
+              }
+              document.addEventListener('input',mostrarFlecha,true);
+              setInterval(mostrarFlecha,400);
+              flecha.addEventListener('touchstart',function(e){e.preventDefault();},{passive:false});
+              flecha.addEventListener('click',function(e){
+                e.preventDefault(); e.stopPropagation();
+                var c=campoTexto(); if(!c)return;
+                c.focus();
+                ['keydown','keypress','keyup'].forEach(function(tipo){
+                  c.dispatchEvent(new KeyboardEvent(tipo,{key:'Enter',code:'Enter',keyCode:13,which:13,bubbles:true}));
+                });
+                setTimeout(mostrarFlecha,300);
+              });
+            }catch(e){}
+            try{
+              var borrados=[];
+              try{borrados=JSON.parse(localStorage.getItem('famBorrados')||'[]');}catch(e){}
+              function clave(el){return (el.innerText||'').replace(/\s+/g,' ').trim().slice(0,120);}
+              function burbuja(el){
+                var n=el;
+                while(n&&n!==document.body){
+                  var r=n.getBoundingClientRect();
+                  var txt=n.innerText||'';
+                  if(r.width>40&&r.width<window.innerWidth*0.92&&r.height>24&&r.height<window.innerHeight*0.45&&(/\d{1,2}:\d{2}/.test(txt)||n.querySelector('video'))){
+                    if(!n.parentElement||n.parentElement.getBoundingClientRect().height>r.height*1.6)return n;
+                  }
+                  n=n.parentElement;
+                }
+                return null;
+              }
+              function ocultarBorrados(){
+                if(!borrados.length)return;
+                document.querySelectorAll('div').forEach(function(d){
+                  if(d.children.length>6)return;
+                  var k=clave(d);
+                  if(k&&borrados.indexOf(k)>=0){
+                    var b=burbuja(d);
+                    if(b)b.style.display='none';
+                  }
+                });
+              }
+              new MutationObserver(ocultarBorrados).observe(document.documentElement,{childList:true,subtree:true});
+              setInterval(ocultarBorrados,2000);
+              var temporizador=null, objetivo=null;
+              document.addEventListener('touchstart',function(e){
+                if(e.target.closest('input,textarea,button'))return;
+                objetivo=burbuja(e.target);
+                if(!objetivo)return;
+                temporizador=setTimeout(function(){
+                  if(!objetivo)return;
+                  var menu=document.createElement('div');
+                  menu.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:100000;background:#1f2c34;padding:16px;border-radius:16px 16px 0 0';
+                  menu.innerHTML='<button id="famBorrar" style="width:100%;padding:14px;border:0;border-radius:10px;background:#d32f2f;color:#fff;font-size:17px">Borrar para mí</button><button id="famCancelar" style="width:100%;padding:14px;border:0;border-radius:10px;background:#2a3942;color:#fff;font-size:17px;margin-top:10px">Cancelar</button>';
+                  document.body.appendChild(menu);
+                  menu.querySelector('#famCancelar').onclick=function(){menu.remove();};
+                  menu.querySelector('#famBorrar').onclick=function(){
+                    var k=clave(objetivo);
+                    if(k&&borrados.indexOf(k)<0){
+                      borrados.push(k);
+                      try{localStorage.setItem('famBorrados',JSON.stringify(borrados));}catch(err){}
+                    }
+                    objetivo.style.display='none';
+                    menu.remove();
+                  };
+                },600);
+              },{passive:true});
+              ['touchend','touchmove'].forEach(function(tipo){
+                document.addEventListener(tipo,function(){
+                  if(temporizador)clearTimeout(temporizador);
+                },{passive:true});
+              });
+              document.addEventListener('contextmenu',function(e){
+                if(!e.target.closest('input,textarea'))e.preventDefault();
+              });
+            }catch(e){}
           })();
           </script>
           JS
@@ -259,8 +367,8 @@ jobs:
                   p=q
               return p
           S=4096; k=S/1024
-          frente=Image.new('RGBA',(S,S),(0,0,0,0))
-          d=ImageDraw.Draw(frente)
+          dibujo=Image.new('RGBA',(S,S),(0,0,0,0))
+          d=ImageDraw.Draw(dibujo)
           verde=(4,84,74,255); blanco=(255,255,255,255); amarillo=(244,197,66,255)
           d.rounded_rectangle([40*k,90*k,984*k,830*k],200*k,fill=verde)
           d.polygon([(410*k,820*k),(370*k,1010*k),(605*k,820*k)],fill=verde)
@@ -271,7 +379,10 @@ jobs:
           poli([(355,590),(420,550),(530,600),(620,515),(705,485),(770,560),(750,680),(660,785),(590,820),(615,705),(520,655),(410,650),(360,625)],amarillo)
           d.ellipse([365*k,260*k,545*k,440*k],fill=blanco)
           poli([(390,430),(300,480),(250,600),(270,720),(360,800),(520,820),(610,770),(605,710),(500,720),(390,680),(340,600),(370,530),(450,510),(540,555),(575,520),(520,460),(450,430)],blanco)
-          frente=frente.resize((1024,1024),Image.LANCZOS)
+          dibujo=dibujo.resize((1024,1024),Image.LANCZOS)
+          frente=Image.new('RGBA',(1024,1024),(0,0,0,0))
+          chico=dibujo.resize((800,800),Image.LANCZOS)
+          frente.alpha_composite(chico,(112,112))
           for carpeta in ['drawable','drawable-xxxhdpi']:
               os.makedirs(pat+carpeta,exist_ok=True)
               frente.save(pat+carpeta+'/ic_launcher_foreground.png')
@@ -279,21 +390,17 @@ jobs:
           xml='''<?xml version="1.0" encoding="utf-8"?>
           <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
               <background android:drawable="@color/ic_launcher_background"/>
-              <foreground>
-                  <inset android:drawable="@drawable/ic_launcher_foreground" android:inset="4%"/>
-              </foreground>
+              <foreground android:drawable="@drawable/ic_launcher_foreground"/>
           </adaptive-icon>
           '''
           open(pat+'mipmap-anydpi-v26/ic_launcher.xml','w').write(xml)
           open(pat+'mipmap-anydpi-v26/ic_launcher_round.xml','w').write(xml)
-          completo=Image.new('RGBA',(1024,1024),(0,0,0,0))
-          completo.alpha_composite(frente)
           sizes={'mdpi':48,'hdpi':72,'xhdpi':96,'xxhdpi':144,'xxxhdpi':192}
           for fn in glob.glob(pat+'mipmap-*/ic_launcher*.png'):
               n=192
               for clave,v in sizes.items():
                   if clave in fn: n=v
-              completo.resize((n,n),Image.LANCZOS).save(fn)
+              frente.resize((n,n),Image.LANCZOS).save(fn)
           PY
           mkdir -p android/app/src/main/java/com/famapp/app
           cat > android/app/src/main/java/com/famapp/app/MainActivity.java << 'JAVA'
