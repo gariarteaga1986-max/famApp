@@ -1153,4 +1153,25 @@ setInterval(function(){
  });
 },600);
 })();
+   </script><script>
+(function(){
+var st=document.createElement('style');
+st.textContent='#msgs .msg{user-select:none!important;-webkit-user-select:none!important;-webkit-touch-callout:none!important}';
+document.head.appendChild(st);
+document.addEventListener('contextmenu',function(e){
+ if(e.target.closest('#msgs .msg'))e.preventDefault();
+});
+setInterval(function(){
+ document.querySelectorAll('button,div').forEach(function(el){
+  if(el.children.length===0&&el.textContent.trim()==='Borrar para mí'){
+   var p=el.parentElement;
+   if(p)p.style.display='none';
+  }
+ });
+ var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),n;
+ while(n=w.nextNode()){
+  if(n.nodeValue.indexOf('📍 📍')>-1)n.nodeValue=n.nodeValue.replace('📍 📍','📍');
+ }
+},400);
+})();
    </script></body></html>
