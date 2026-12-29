@@ -914,4 +914,28 @@ if(typeof origIncoming==='function'){
  };
 }
 })();
+   </script><script>
+(function(){
+setInterval(function(){
+ var p=document.getElementById('pantallaContactos');
+ if(p){p.style.zIndex='20000';p.style.background='#111b21';p.style.opacity='1'}
+ ['btnBorrarChat','btnBorrarSheet'].forEach(function(id){
+  var e=document.getElementById(id);if(e)e.remove();
+ });
+ document.querySelectorAll('#msgs div').forEach(function(el){
+  var m=el.textContent.match(/maps\.google\.com\/\?q=(-?[\d.]+),(-?[\d.]+)/);
+  if(!m||el.dataset.mapa2)return;
+  el.dataset.mapa2='1';
+  el.querySelectorAll('iframe').forEach(function(f){f.remove()});
+  Array.prototype.slice.call(el.childNodes).forEach(function(n){
+   if(n.nodeType===3&&n.textContent.indexOf('maps.google')>=0)n.textContent='📍 Ubicación';
+  });
+  var img=document.createElement('img');
+  img.src='https://staticmap.openstreetmap.de/staticmap.php?center='+m[1]+','+m[2]+'&zoom=16&size=480x320&markers='+m[1]+','+m[2]+',red-pushpin';
+  img.style.cssText='width:240px;height:160px;object-fit:cover;border-radius:10px;display:block;margin-top:6px';
+  img.onclick=function(){window.open('https://maps.google.com/?q='+m[1]+','+m[2])};
+  el.appendChild(img);
+ });
+},600);
+})();
    </script></body></html>
