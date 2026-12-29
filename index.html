@@ -829,4 +829,24 @@ function poner(){
 }
 setInterval(poner,1000);
 })();
+</script><script>
+(function(){
+setInterval(function(){
+ var c=document.getElementById('btnContactos');
+ if(c){c.style.right='auto';c.style.left='14px';c.style.bottom='86px'}
+ var head=document.querySelector('.chathead');
+ if(head&&!document.getElementById('btnBorrarChat2')){
+  var b=document.createElement('button');
+  b.id='btnBorrarChat2';b.textContent='🗑';
+  b.style.cssText='background:none;border:none;font-size:21px;padding:6px';
+  b.onclick=function(){
+   if(!window.cur||!confirm('¿Borrar esta conversación completa?'))return;
+   delete S.msgs[cur];
+   S.contacts=S.contacts.filter(function(x){return x.phone!==cur});
+   save();closeChat();renderChats();
+  };
+  head.appendChild(b);
+ }
+},800);
+})();
 </script></body></html>
