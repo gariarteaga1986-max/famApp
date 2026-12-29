@@ -712,4 +712,38 @@ if(typeof origSendTo==='function'){
 }
 })();
 </script>
-</body></html>
+<script>
+(function(){
+var FS='https://firestore.googleapis.com/v1/projects/famapp-ebd34/databases/(default)/documents/buzon/';
+function dig(x){return String(x||'').replace(/\D/g,'')}
+function campo(v){return {stringValue:String(v==null?'':v)}}
+var orig=window.sendTo;
+if(typeof orig==='function'){
+ window.sendTo=function(phone,d){
+  var r=orig(phone,d);
+  try{
+   var tipos=['text','sticker','gif','location','contact'];
+   if(d&&tipos.indexOf(d.type)>=0&&d.id&&String(d.body||'').length<800000){
+    fetch(FS+dig(phone)+'/msgs/'+String(d.id).replace('.','_'),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{from:campo(S.me.phone),name:campo(S.me.name),type:campo(d.type),body:campo(d.body),id:campo(d.id),photo:campo(S.me.photo||'')}})}).catch(function(){});
+   }
+  }catch(e){}
+  return r;
+ };
+}
+async function revisar(){
+ try{
+  if(!window.S||!S.me||!S.me.phone)return;
+  var res=await fetch(FS+dig(S.me.phone)+'/msgs?pageSize=50');
+  if(!res.ok)return;
+  var j=await res.json();var docs=j.documents||[];
+  for(var i=0;i<docs.length;i++){
+   var f=docs[i].fields||{};
+   var d={from:(f.from||{}).stringValue,name:(f.name||{}).stringValue,type:(f.type||{}).stringValue,body:(f.body||{}).stringValue,id:parseFloat((f.id||{}).stringValue)||Date.now(),photo:(f.photo||{}).stringValue};
+   if(d.from&&d.type)handle(d);
+   fetch('https://firestore.googleapis.com/v1/'+docs[i].name,{method:'DELETE'}).catch(function(){});
+  }
+ }catch(e){}
+}
+setInterval(revisar,6000);setTimeout(revisar,2500);
+})();
+</script></body></html>
