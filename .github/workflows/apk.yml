@@ -326,6 +326,7 @@ jobs:
           })();
           </script><style>.sendbar{transform:none!important}</style>
           JS
+                    cp index.html www/index.html
           python3 - << 'PY'
           p='www/index.html'
           s=open(p,encoding='utf-8').read()
