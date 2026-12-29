@@ -783,4 +783,50 @@ if(typeof orig==='function'){
  };
 }
 })();
+</script><script>
+(function(){
+function esc2(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+function pantalla(){
+ var p=document.getElementById('pantallaContactos');
+ if(!p){
+  p=document.createElement('div');p.id='pantallaContactos';
+  p.style.cssText='position:fixed;inset:0;z-index:10000;background:#111b21;color:#fff;display:none;flex-direction:column';
+  p.innerHTML='<div style="padding:16px;background:#202c33;display:flex;align-items:center;gap:12px"><button id="cerrarContactos" style="background:none;border:none;color:#fff;font-size:22px">←</button><b style="font-size:19px;flex:1">Contactos</b><button id="importarContactos" style="background:#00a884;border:none;color:#fff;border-radius:20px;padding:9px 13px">Importar del teléfono</button></div><div style="padding:10px"><input id="buscarContacto" placeholder="Buscar contacto" style="width:100%;box-sizing:border-box;padding:12px;border:none;border-radius:24px;background:#202c33;color:#fff"></div><div id="listaContactos" style="overflow:auto;flex:1"></div>';
+  document.body.appendChild(p);
+  document.getElementById('cerrarContactos').onclick=function(){p.style.display='none'};
+  document.getElementById('importarContactos').onclick=function(){importContacts(true);setTimeout(pintar,1500)};
+  document.getElementById('buscarContacto').oninput=pintar;
+ }
+ function pintar(){
+  var q=(document.getElementById('buscarContacto').value||'').toLowerCase();
+  var lista=(S.contacts||[]).filter(function(c){return c.name.toLowerCase().indexOf(q)>=0||c.phone.indexOf(q)>=0});
+  document.getElementById('listaContactos').innerHTML=lista.length?lista.map(function(c){
+   return '<div data-tel="'+c.phone+'" style="display:flex;gap:12px;align-items:center;padding:13px 16px;border-bottom:1px solid #222d34;cursor:pointer"><div style="width:46px;height:46px;border-radius:50%;background:#00a884;display:flex;align-items:center;justify-content:center;font-size:20px">'+esc2(c.name.charAt(0).toUpperCase())+'</div><div><div>'+esc2(c.name)+'</div><div style="color:#8696a0;font-size:13px">'+esc2(c.phone)+'</div></div></div>';
+  }).join(''):'<div style="padding:24px;color:#8696a0">Sin contactos. Toca Importar del teléfono.</div>';
+  Array.prototype.forEach.call(document.querySelectorAll('#listaContactos [data-tel]'),function(el){
+   el.onclick=function(){p.style.display='none';openChat(el.getAttribute('data-tel'))};
+  });
+ }
+ pintar();p.style.display='flex';
+}
+function poner(){
+ var n=document.getElementById('chatName');
+ if(n&&!document.getElementById('btnBorrarChat')){
+  var b=document.createElement('button');b.id='btnBorrarChat';b.textContent='🗑';
+  b.style.cssText='background:none;border:none;font-size:20px;margin-left:8px';
+  b.onclick=function(){
+   if(!window.cur||!confirm('¿Borrar esta conversación completa?'))return;
+   delete S.msgs[cur];S.contacts=S.contacts.filter(function(c){return c.phone!==cur});
+   save();closeChat();renderChats();
+  };
+  n.parentNode.appendChild(b);
+ }
+ if(!document.getElementById('btnContactos')){
+  var c=document.createElement('button');c.id='btnContactos';c.textContent='👥 Contactos';
+  c.style.cssText='position:fixed;right:14px;bottom:86px;z-index:9999;border:none;border-radius:24px;padding:12px 16px;background:#075e54;color:#fff;font-size:15px;box-shadow:0 2px 8px rgba(0,0,0,.35)';
+  c.onclick=pantalla;document.body.appendChild(c);
+ }
+}
+setInterval(poner,1000);
+})();
 </script></body></html>
