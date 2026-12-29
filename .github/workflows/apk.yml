@@ -20,7 +20,8 @@ jobs:
         run: |
           npm init -y
           npm i @capacitor/core@^6.0.0 @capacitor/android@^6.0.0 @capacitor/push-notifications@^6.0.0
-          npm i -D @capacitor/cli@^6.0.0
+                    npm i @capacitor/geolocation@^6.0.0 @capacitor-community/contacts@^6.0.0npm i -D @capacitor/cli@^6.0.0
+                    npm i -D @capacitor/cli@^6.0.0
           echo '{"appId":"com.famapp.app","appName":"famApp","webDir":"www"}' > capacitor.config.json
           cat > patch.js << 'JS'
           <script>
@@ -527,7 +528,7 @@ jobs:
               open(p,'w').write(s)
           p='android/app/src/main/AndroidManifest.xml'; s=open(p).read()
           if 'default_notification_icon' not in s:
-              meta='<meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@mipmap/ic_launcher"/><meta-data android:name="com.google.firebase.messaging.default_notification_color" android:resource="@color/ic_launcher_background"/>'
+              meta='<meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_launcher_foreground"/><meta-data android:name="com.google.firebase.messaging.default_notification_color" android:resource="@color/ic_launcher_background"/>'
               s=s.replace('</application>', meta+'</application>')
               open(p,'w').write(s)
           print('Firebase listo')
