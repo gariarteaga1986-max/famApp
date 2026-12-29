@@ -849,4 +849,69 @@ setInterval(function(){
  }
 },800);
 })();
-</script></body></html>
+</script><script>
+(function(){
+setInterval(function(){
+ var c=document.getElementById('btnContactos');
+ if(c)c.style.display='none';
+ var viejo=document.getElementById('btnBorrarChat');
+ if(viejo)viejo.remove();
+ var p=document.getElementById('pantallaContactos');
+ if(p&&!document.getElementById('opcionesContactos')){
+  var o=document.createElement('div');o.id='opcionesContactos';
+  o.innerHTML='<div id="opGrupo" style="padding:15px 16px;cursor:pointer">👥&nbsp; Nuevo grupo</div><div id="opNuevo" style="padding:15px 16px;cursor:pointer">👤&nbsp; Nuevo contacto</div><div id="opImportar" style="padding:15px 16px;cursor:pointer">📱&nbsp; Importar del teléfono</div>';
+  var lista=document.getElementById('listaContactos');
+  p.insertBefore(o,lista);
+  document.getElementById('opImportar').onclick=function(){importContacts(true)};
+  document.getElementById('opNuevo').onclick=function(){p.style.display='none';newContactOrig()};
+  document.getElementById('opGrupo').onclick=function(){alert('Grupos: próximamente')};
+ }
+ document.querySelectorAll('#msgs .bubble, #msgs div').forEach(function(el){
+  if(el.dataset.mapa)return;
+  var m=el.textContent.match(/maps\.google\.com\/\?q=(-?[\d.]+),(-?[\d.]+)/);
+  if(m){el.dataset.mapa='1';var f=document.createElement('iframe');
+   f.src='https://www.openstreetmap.org/export/embed.html?bbox='+(+m[2]-0.005)+','+(+m[1]-0.005)+','+(+m[2]+0.005)+','+(+m[1]+0.005)+'&layer=mapnik&marker='+m[1]+','+m[2];
+   f.style.cssText='width:240px;height:160px;border:none;border-radius:10px;display:block;margin-top:6px';
+   el.appendChild(f);}
+ });
+},700);
+window.newContactOrig=window.newContact;
+window.newContact=function(){
+ var c=document.getElementById('btnContactos');
+ if(c)c.click();else newContactOrig();
+};
+window.pressStart=function(phone){
+ longPressed=false;clearTimeout(pressTimer);
+ pressTimer=setTimeout(function(){
+  longPressed=true;if(navigator.vibrate)navigator.vibrate(40);
+  var c=findC(phone);
+  if(confirm('¿Borrar la conversación con '+(c?c.name:phone)+'?')){
+   delete S.msgs[phone];
+   S.contacts=S.contacts.filter(function(x){return x.phone!==phone});
+   save();renderChats();
+  }
+ },550);
+};
+window.sendLocation=function(){
+ sheet('attach',false);
+ navigator.geolocation.getCurrentPosition(function(pos){
+  var lat=pos.coords.latitude,lon=pos.coords.longitude;
+  var d=document.createElement('div');
+  d.style.cssText='position:fixed;inset:0;z-index:10001;background:#111b21;color:#fff;display:flex;flex-direction:column';
+  d.innerHTML='<div style="padding:16px;font-size:19px"><span id="cerrarMapa" style="cursor:pointer">←</span>&nbsp; Enviar ubicación</div><iframe style="flex:1;border:none" src="https://www.openstreetmap.org/export/embed.html?bbox='+(lon-0.005)+','+(lat-0.005)+','+(lon+0.005)+','+(lat+0.005)+'&layer=mapnik&marker='+lat+','+lon+'"></iframe><button id="enviarMapa" style="margin:16px;padding:16px;border:none;border-radius:14px;background:#00a884;color:#fff;font-size:17px">📍 Ubicación actual</button>';
+  document.body.appendChild(d);
+  document.getElementById('cerrarMapa').onclick=function(){d.remove()};
+  document.getElementById('enviarMapa').onclick=function(){d.remove();sendMsg('text','📍 https://maps.google.com/?q='+lat+','+lon)};
+ },function(e){alert('Ubicación '+e.message)},{enableHighAccuracy:true,timeout:10000});
+};
+var origIncoming=window.showIncoming;
+if(typeof origIncoming==='function'){
+ window.showIncoming=function(){
+  origIncoming();
+  try{document.documentElement.requestFullscreen()}catch(e){}
+  try{navigator.wakeLock&&navigator.wakeLock.request('screen')}catch(e){}
+  try{navigator.vibrate&&navigator.vibrate([500,300,500,300,500])}catch(e){}
+ };
+}
+})();
+   </script></body></html>
