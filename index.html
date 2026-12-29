@@ -1052,6 +1052,7 @@ if(typeof origIncoming==='function'){
    </script><script>
 (function(){
 setInterval(function(){
+ if(!document.getElementById('ocultarPapelera')){var st=document.createElement('style');st.id='ocultarPapelera';st.textContent='#btnBorrarChat{display:none!important}';document.head.appendChild(st)}
  var p=document.getElementById('pantallaContactos');
  if(p){p.style.zIndex='20000';p.style.background='#111b21';p.style.opacity='1'}
  ['btnBorrarChat','btnBorrarSheet'].forEach(function(id){
@@ -1065,8 +1066,8 @@ setInterval(function(){
   Array.prototype.slice.call(el.childNodes).forEach(function(n){
    if(n.nodeType===3&&n.textContent.indexOf('maps.google')>=0)n.textContent='📍 Ubicación';
   });
-  var img=document.createElement('iframe')
-  img.src='https://www.openstreetmap.org/export/embed.html?bbox='+(+m[2]-0.006)+','+(+m[1]-0.006)+','+(+m[2]+0.006)+','+(+m[1]+0.006)+'&layer=mapnik&marker='+m[1]+','+m[2];
+  var img=document.createElement('img')
+  img.src='https://tile.openstreetmap.org/16/'+Math.floor((+m[2]+180)/360*65536)+'/'+Math.floor((1-Math.log(Math.tan(+m[1]*Math.PI/180)+1/Math.cos(+m[1]*Math.PI/180))/Math.PI)/2*65536)+'.png';
   img.style.cssText='width:240px;height:160px;object-fit:cover;border-radius:10px;display:block;margin-top:6px';
   img.onclick=function(){window.open('https://maps.google.com/?q='+m[1]+','+m[2])};
   el.appendChild(img);
