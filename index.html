@@ -1099,4 +1099,58 @@ setInterval(function(){
  }
 },500);
 })();
+   </script><script>
+(function(){
+var sel=[],bar=null,timer=null;
+function msgs(){return Array.prototype.slice.call(document.querySelectorAll('#msgs .msg'))}
+function pintar(){
+ msgs().forEach(function(el,i){el.style.outline=sel.indexOf(i)>-1?'3px solid #25d366':'';el.style.opacity=sel.length&&sel.indexOf(i)<0?'.65':''});
+ if(bar)bar.querySelector('#selCount').textContent=sel.length;
+ if(!sel.length&&bar){bar.remove();bar=null}
+}
+function abrir(){
+ if(bar)return;
+ bar=document.createElement('div');
+ bar.style.cssText='position:fixed;top:0;left:0;right:0;z-index:30000;background:#1f2c34;color:#fff;display:flex;align-items:center;gap:14px;padding:12px 16px;font-size:22px';
+ bar.innerHTML='<span id="selX">✕</span><b id="selCount">1</b><span style="flex:1"></span><span class="reac">👍</span><span class="reac">❤️</span><span class="reac">😂</span><span id="selCopy">⧉</span><span id="selDel">🗑</span>';
+ document.body.appendChild(bar);
+ bar.querySelector('#selX').onclick=function(){sel=[];pintar()};
+ bar.querySelectorAll('.reac').forEach(function(r){r.onclick=function(){
+  sel.forEach(function(i){if(S.msgs[cur]&&S.msgs[cur][i])S.msgs[cur][i].reaction=r.textContent});
+  save();sel=[];pintar();renderMsgs();
+ }});
+ bar.querySelector('#selCopy').onclick=function(){
+  var txt=sel.map(function(i){return S.msgs[cur][i].body}).join('\n');
+  if(navigator.clipboard)navigator.clipboard.writeText(txt);
+  sel=[];pintar();
+ };
+ bar.querySelector('#selDel').onclick=function(){
+  if(!confirm('¿Borrar '+sel.length+' mensaje(s) para mí?'))return;
+  sel.sort(function(a,b){return b-a}).forEach(function(i){S.msgs[cur].splice(i,1)});
+  save();sel=[];pintar();renderMsgs();renderChats();
+ };
+}
+document.addEventListener('touchstart',function(e){
+ var el=e.target.closest('#msgs .msg');if(!el)return;
+ var i=msgs().indexOf(el);
+ if(sel.length){e.preventDefault();
+  var p=sel.indexOf(i);if(p>-1)sel.splice(p,1);else sel.push(i);
+  pintar();return;
+ }
+ timer=setTimeout(function(){sel=[i];abrir();pintar();if(navigator.vibrate)navigator.vibrate(40)},550);
+},{passive:false});
+document.addEventListener('touchend',function(){clearTimeout(timer)});
+document.addEventListener('touchmove',function(){clearTimeout(timer)});
+setInterval(function(){
+ if(!cur||!S.msgs[cur])return;
+ msgs().forEach(function(el,i){
+  var m=S.msgs[cur][i];
+  if(m&&m.reaction&&!el.querySelector('.reaccion')){
+   var s=document.createElement('span');s.className='reaccion';s.textContent=m.reaction;
+   s.style.cssText='position:absolute;right:6px;bottom:-10px;background:#1f2c34;border-radius:12px;padding:1px 6px;font-size:15px';
+   el.style.position='relative';el.appendChild(s);
+  }
+ });
+},600);
+})();
    </script></body></html>
