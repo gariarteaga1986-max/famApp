@@ -651,6 +651,141 @@ start();
 </script>
 <script>
 (function(){
+var FS='https://firestore.googleapis.com/v1/projects/famapp-ebd34/databases/(default)/documents/';
+var AVISOS='https://famapp-avisos.gariarteaga1986.workers.dev/';
+function dig(x){return String(x||'').replace(/\D/g,'')}
+function miTel(){try{return dig(S.me.phone)}catch(e){return ''}}
+var origSendTo=window.sendTo;
+window.sendTo=function(phone,d){
+ try{origSendTo(phone,d)}catch(e){}
+ try{
+  var para=dig(phone);if(!para||!miTel())return;
+  var payload=Object.assign({from:S.me.phone,name:S.me.name},d);
+  fetch(FS+'buzon/'+para+'/msgs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{data:[STRIPPED]
+  var tipos=['text','image','audio','video','videonote','sticker','gif','location','contact','document','call-offer'];
+  if(tipos.indexOf(d.type)>=0){
+   var texto=d.type==='call-offer'?'📞 Te está llamando':(d.type==='text'?String(d.body||'').slice(0,180):'Mensaje nuevo');
+   fetch(FS+'tokens/'+para).then(function(r){return r.json()}).then(function(j){
+    var token=j&&j.fields&&j.fields.token?j.fields.token.stringValue:'';
+    return fetch(AVISOS,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({para:para,token:token,de:S.me.name||'famApp',texto:texto})});
+   }).catch(function(){});
+  }
+ }catch(e){}
+};
+async function revisarBuzon(){
+ try{
+  if(!miTel())return;
+  var r=await fetch(FS+'buzon/'+miTel()+'/msgs?pageSize=50');
+  var j=await r.json();
+  for(var doc of (j.documents||[])){
+   try{handle(JSON.parse(doc.fields.data.stringValue))}catch(e){}
+   fetch('https://firestore.googleapis.com/v1/'+doc.name,{method:'DELETE'}).catch(function(){});
+  }
+ }catch(e){}
+}
+setInterval(revisarBuzon,4000);setTimeout(revisarBuzon,1500);
+async function registrarAviso(){
+ try{
+  var PN=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.PushNotifications;
+  if(!PN||!miTel()||window.__avisoListo)return;
+  window.__avisoListo=true;
+  try{await PN.requestPermissions()}catch(e){}
+  PN.addListener('registration',function(tok){
+   fetch(FS+'tokens/'+miTel(),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{token:{stringValue:tok.value}}})}).catch(function(){});
+  });
+  try{await PN.register()}catch(e){}
+ }catch(e){}
+}
+setInterval(registrarAviso,10000);setTimeout(registrarAviso,2000);
+function esc2(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+function pantallaContactos(){
+ var p=document.getElementById('pantallaContactos');
+ if(!p){
+  p=document.createElement('div');p.id='pantallaContactos';
+  p.style.cssText='position:fixed;inset:0;z-index:20000;background:#0b141a;color:#fff;display:none;flex-direction:column';
+  p.innerHTML='<div style="padding:14px 16px;display:flex;align-items:center;gap:14px"><span id="cerrarContactos" style="font-size:22px;cursor:pointer">←</span><div style="flex:1"><b style="font-size:20px">Contactos</b><div id="cantidadContactos" style="color:#8696a0;font-size:13px"></div></div></div>'
+  +'<div style="padding:0 14px 10px"><input id="buscarContacto" placeholder="Buscar contacto" style="width:100%;box-sizing:border-box;padding:12px;border:none;border-radius:24px;background:#202c33;color:#fff"></div>'
+  +'<div style="overflow:auto;flex:1"><div id="opGrupo" style="padding:14px 16px;cursor:pointer">👥&nbsp; Nuevo grupo</div><div id="opNuevo" style="padding:14px 16px;cursor:pointer">👤&nbsp; Nuevo contacto</div><div id="opImportar" style="padding:14px 16px;cursor:pointer">📱&nbsp; Importar del teléfono</div><div style="padding:10px 16px;color:#8696a0">Contactos en famApp</div><div id="listaContactos"></div></div>';
+  document.body.appendChild(p);
+  document.getElementById('cerrarContactos').onclick=function(){p.style.display='none'};
+  document.getElementById('opImportar').onclick=function(){importContacts(true);setTimeout(pintar,1800)};
+  document.getElementById('opNuevo').onclick=function(){p.style.display='none';newContactOrig()};
+  document.getElementById('opGrupo').onclick=function(){alert('Grupos: próximamente')};
+  document.getElementById('buscarContacto').oninput=pintar;
+ }
+ function pintar(){
+  document.getElementById('cantidadContactos').textContent=(S.contacts||[]).length+' contactos';
+  var q=(document.getElementById('buscarContacto').value||'').toLowerCase();
+  var lista=(S.contacts||[]).filter(function(c){return c.name.toLowerCase().indexOf(q)>=0||c.phone.indexOf(q)>=0});
+  document.getElementById('listaContactos').innerHTML=lista.length?lista.map(function(c){
+   return '<div data-tel="'+c.phone+'" style="display:flex;gap:12px;align-items:center;padding:12px 16px;cursor:pointer"><div style="width:46px;height:46px;border-radius:50%;background:#00a884;display:flex;align-items:center;justify-content:center;font-size:20px;flex:none">'+esc2(c.name.charAt(0).toUpperCase())+'</div><div><div>'+esc2(c.name)+'</div><div style="color:#8696a0;font-size:13px">'+esc2(c.phone)+'</div></div></div>';
+  }).join(''):'<div style="padding:20px 16px;color:#8696a0">Sin contactos. Toca Importar del teléfono.</div>';
+  Array.prototype.forEach.call(document.querySelectorAll('#listaContactos [data-tel]'),function(el){
+   el.onclick=function(){p.style.display='none';openChat(el.getAttribute('data-tel'))};
+  });
+ }
+ pintar();p.style.display='flex';
+}
+window.newContactOrig=window.newContact;
+window.newContact=pantallaContactos;
+window.pressStart=function(phone){
+ longPressed=false;clearTimeout(pressTimer);
+ pressTimer=setTimeout(function(){
+  longPressed=true;if(navigator.vibrate)navigator.vibrate(40);
+  var c=findC(phone);
+  if(confirm('¿Borrar la conversación con '+(c?c.name:phone)+'?')){
+   delete S.msgs[phone];
+   S.contacts=S.contacts.filter(function(x){return x.phone!==phone});
+   save();renderChats();
+  }
+ },550);
+};
+window.sendLocation=function(){
+ sheet('attach',false);
+ navigator.geolocation.getCurrentPosition(function(pos){
+  var lat=pos.coords.latitude,lon=pos.coords.longitude,acc=Math.round(pos.coords.accuracy||0);
+  var d=document.createElement('div');
+  d.style.cssText='position:fixed;inset:0;z-index:20001;background:#0b141a;color:#fff;display:flex;flex-direction:column';
+  d.innerHTML='<div style="padding:16px;font-size:19px"><span id="cerrarMapa" style="cursor:pointer">←</span>&nbsp; Enviar ubicación</div>'
+  +'<iframe style="height:42%;border:none" src="https://www.openstreetmap.org/export/embed.html?bbox='+(lon-0.006)+','+(lat-0.006)+','+(lon+0.006)+','+(lat+0.006)+'&layer=mapnik&marker='+lat+','+lon+'"></iframe>'
+  +'<div style="padding:16px">📡 Ubicación en tiempo real</div><div style="padding:0 16px;color:#8696a0">Lugares cercanos</div>'
+  +'<div id="enviarMapa" style="padding:16px;cursor:pointer">◎&nbsp; Ubicación actual<div style="color:#8696a0;font-size:13px;margin-left:28px">Precisión de '+acc+' metros</div></div>';
+  document.body.appendChild(d);
+  document.getElementById('cerrarMapa').onclick=function(){d.remove()};
+  document.getElementById('enviarMapa').onclick=function(){d.remove();sendMsg('text','📍 https://maps.google.com/?q='+lat+','+lon)};
+ },function(e){alert('Ubicación '+e.message)},{enableHighAccuracy:true,timeout:10000});
+};
+setInterval(function(){
+ document.querySelectorAll('#msgs div').forEach(function(el){
+  var m=el.textContent.match(/maps\.google\.com\/\?q=(-?[\d.]+),(-?[\d.]+)/);
+  if(!m||el.dataset.mapa)return;
+  el.dataset.mapa='1';
+  Array.prototype.slice.call(el.childNodes).forEach(function(n){
+   if(n.nodeType===3&&n.textContent.indexOf('maps.google')>=0)n.textContent='📍 Ubicación';
+  });
+  var lat=+m[1],lon=+m[2],z=16,n=Math.pow(2,z);
+  var x=Math.floor((lon+180)/360*n);
+  var y=Math.floor((1-Math.log(Math.tan(lat*Math.PI/180)+1/Math.cos(lat*Math.PI/180))/Math.PI)/2*n);
+  var caja=document.createElement('div');
+  caja.style.cssText='position:relative;width:240px;height:160px;border-radius:10px;overflow:hidden;margin-top:6px;cursor:pointer;background:#202c33';
+  caja.innerHTML='<img src="https://tile.openstreetmap.org/'+z+'/'+x+'/'+y+'.png" style="width:256px;height:256px;margin:-48px 0 0 -8px"><span style="position:absolute;left:50%;top:50%;transform:translate(-50%,-100%);font-size:28px">📍</span>';
+  caja.onclick=function(){window.open('https://maps.google.com/?q='+lat+','+lon)};
+  el.appendChild(caja);
+ });
+},700);
+var origIncoming=window.showIncoming;
+if(typeof origIncoming==='function'){
+ window.showIncoming=function(){
+  origIncoming();
+  try{document.documentElement.requestFullscreen()}catch(e){}
+  try{navigator.wakeLock&&navigator.wakeLock.request('screen')}catch(e){}
+  try{navigator.vibrate&&navigator.vibrate([500,300,500,300,500])}catch(e){}
+ };
+}
+})();
+</script>
+<!--<script>
+(function(){
 var AVISOS='https://famapp-avisos.gariarteaga1986.workers.dev/';
 window.__tokens={};
 function plugins(){return (window.Capacitor&&Capacitor.Plugins)||{}}
