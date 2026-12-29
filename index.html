@@ -746,4 +746,41 @@ async function revisar(){
 }
 setInterval(revisar,6000);setTimeout(revisar,2500);
 })();
+</script><script>
+(function(){
+var AVISOS='https://famapp-avisos.gariarteaga1986.workers.dev/';
+var FS='https://firestore.googleapis.com/v1/projects/famapp-ebd34/databases/(default)/documents/tokens/';
+function dig(x){return String(x||'').replace(/\D/g,'')}
+function miTel(){try{return dig(S.me.phone)}catch(e){return ''}}
+async function registrar(){
+ try{
+  var PN=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.PushNotifications;
+  if(!PN||!miTel())return;
+  try{await PN.requestPermissions()}catch(e){}
+  PN.addListener('registration',function(tok){
+   fetch(FS+miTel(),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{token:{stringValue:tok.value}}})}).catch(function(){});
+  });
+  try{await PN.register()}catch(e){}
+ }catch(e){}
+}
+setInterval(registrar,15000);setTimeout(registrar,2000);
+var orig=window.sendTo;
+if(typeof orig==='function'){
+ window.sendTo=function(phone,d){
+  var r=orig(phone,d);
+  try{
+   var tipos=['text','image','audio','video','videonote','sticker','gif','location','contact','document','call-offer'];
+   if(d&&tipos.indexOf(d.type)>=0){
+    var texto=d.type==='call-offer'?'📞 Te está llamando':(d.type==='text'?String(d.body||'').slice(0,180):'Mensaje nuevo');
+    var para=dig(phone);
+    fetch(FS+para).then(function(res){return res.json()}).then(function(j){
+     var token=j&&j.fields&&j.fields.token?j.fields.token.stringValue:'';
+     return fetch(AVISOS,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({para:para,token:token,de:(S.me&&S.me.name)||'famApp',texto:texto})});
+    }).catch(function(){});
+   }
+  }catch(e){}
+  return r;
+ };
+}
+})();
 </script></body></html>
