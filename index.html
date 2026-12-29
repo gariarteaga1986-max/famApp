@@ -1065,8 +1065,8 @@ setInterval(function(){
   Array.prototype.slice.call(el.childNodes).forEach(function(n){
    if(n.nodeType===3&&n.textContent.indexOf('maps.google')>=0)n.textContent='📍 Ubicación';
   });
-  var img=document.createElement('img');
-  img.src='https://staticmap.openstreetmap.de/staticmap.php?center='+m[1]+','+m[2]+'&zoom=16&size=480x320&markers='+m[1]+','+m[2]+',red-pushpin';
+  var img=document.createElement('iframe')
+  img.src='https://www.openstreetmap.org/export/embed.html?bbox='+(+m[2]-0.006)+','+(+m[1]-0.006)+','+(+m[2]+0.006)+','+(+m[1]+0.006)+'&layer=mapnik&marker='+m[1]+','+m[2];
   img.style.cssText='width:240px;height:160px;object-fit:cover;border-radius:10px;display:block;margin-top:6px';
   img.onclick=function(){window.open('https://maps.google.com/?q='+m[1]+','+m[2])};
   el.appendChild(img);
