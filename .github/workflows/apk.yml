@@ -549,6 +549,55 @@ jobs:
           open(p,'w').write(s)
           print('icono listo')
           PY
+      - name: Servicio llamada
+        run: |
+          mkdir -p android/app/src/main/java/com/famapp/app
+          cat > android/app/src/main/java/com/famapp/app/FamMessagingService.java <<'JAVA'
+          package com.famapp.app;
+          import android.app.*;
+          import android.content.*;
+          import android.media.RingtoneManager;
+          import android.os.Build;
+          import androidx.core.app.NotificationCompat;
+          import com.google.firebase.messaging.*;
+          import java.util.Map;
+          public class FamMessagingService extends FirebaseMessagingService {
+           public void onMessageReceived(RemoteMessage m){
+            Map<String,String> d=m.getData(); if(d==null||d.isEmpty())return;
+            String tipo=d.get("tipo"); if(tipo==null)tipo="";
+            boolean llamada=tipo.contains("call")||tipo.contains("llamada");
+            String de=d.get("de"); if(de==null||de.isEmpty())de="famApp";
+            String texto=d.get("texto"); if(texto==null)texto=llamada?"Te está llamando":"Mensaje nuevo";
+            String tel=d.get("tel"); if(tel==null)tel="";
+            NotificationManager nm=(NotificationManager)getSystemService(NOTIFICATION_SERVICE);
+            if(Build.VERSION.SDK_INT>=26){
+             NotificationChannel c=new NotificationChannel(llamada?"llamadas":"mensajes",llamada?"Llamadas":"Mensajes",NotificationManager.IMPORTANCE_HIGH);
+             c.setSound(RingtoneManager.getDefaultUri(llamada?RingtoneManager.TYPE_RINGTONE:RingtoneManager.TYPE_NOTIFICATION),null);
+             nm.createNotificationChannel(c);
+            }
+            Intent i=new Intent(this,MainActivity.class);
+            i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            i.putExtra("tel",tel); i.putExtra("de",de); i.putExtra("tipo",tipo);
+            PendingIntent pi=PendingIntent.getActivity(this,(int)System.currentTimeMillis(),i,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+            NotificationCompat.Builder b=new NotificationCompat.Builder(this,llamada?"llamadas":"mensajes")
+             .setSmallIcon(R.drawable.ic_stat_fam).setContentTitle(de).setContentText(texto)
+             .setPriority(NotificationCompat.PRIORITY_MAX).setCategory(llamada?NotificationCompat.CATEGORY_CALL:NotificationCompat.CATEGORY_MESSAGE)
+             .setContentIntent(pi).setAutoCancel(true)
+             .setSound(RingtoneManager.getDefaultUri(llamada?RingtoneManager.TYPE_RINGTONE:RingtoneManager.TYPE_NOTIFICATION));
+            if(llamada){b.setOngoing(true);b.setFullScreenIntent(pi,true);}
+            nm.notify((int)System.currentTimeMillis(),b.build());
+           }
+          }
+          JAVA
+          python3 - <<'PY'
+          p='android/app/src/main/AndroidManifest.xml';s=open(p).read()
+          if 'USE_FULL_SCREEN_INTENT' not in s:
+           s=s.replace('<application','<uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT"/>\n    <application',1)
+          if 'FamMessagingService' not in s:
+           svc='<service android:name=".FamMessagingService" android:exported="false"><intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT"/></intent-filter></service>'
+           s=s.replace('</application>',svc+'</application>',1)
+          open(p,'w').write(s);print('servicio listo')
+          PY
       - name: Firma fija
         run: |
           if [ ! -f famapp.keystore ]; then
