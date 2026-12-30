@@ -596,6 +596,13 @@ jobs:
           if 'FamMessagingService' not in s:
            svc='<service android:name=".FamMessagingService" android:exported="false"><intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT"/></intent-filter></service>'
            s=s.replace('</application>',svc+'</application>',1)
+          import glob,re as _re
+          for mf in glob.glob('node_modules/@capacitor-firebase/messaging/android/src/main/AndroidManifest.xml'):
+           mm=_re.search(r'android:name="([^"]*[Mm]essaging[^"]*)"',open(mf).read())
+           if mm and 'tools:node="remove"' not in s:
+            if 'xmlns:tools' not in s:s=s.replace('<manifest ','<manifest xmlns:tools="http://schemas.android.com/tools" ',1)
+            s=s.replace('</application>','<service android:name="'+mm.group(1)+'" tools:node="remove"/></application>',1)
+            print('quitado',mm.group(1))
           open(p,'w').write(s);print('servicio listo')
           PY
       - name: Firma fija
