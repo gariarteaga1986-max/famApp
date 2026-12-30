@@ -533,7 +533,20 @@ jobs:
               open(p,'w').write(s)
           print('Firebase listo')
           PY
-      - name: Firma fija
+            - name: Icono notificacion
+        run: |
+          mkdir -p android/app/src/main/res/drawable
+          cat > android/app/src/main/res/drawable/ic_stat_fam.xml <<'XML'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24"><path android:fillColor="#FFFFFF" android:pathData="M20,2H4C2.9,2 2,2.9 2,4v18l4,-4h14c1.1,0 2,-0.9 2,-2V4c0,-1.1 -0.9,-2 -2,-2z"/></vector>
+          XML
+          python3 - <<'PY'
+          import re
+          p='android/app/src/main/AndroidManifest.xml';s=open(p).read()
+          s=re.sub(r'(default_notification_icon"[^>]*android:resource=")[^"]+"',r'\1@drawable/ic_stat_fam"',s)
+          open(p,'w').write(s)
+          print('icono listo')
+          PY
+          - name: Firma fija
         run: |
           if [ ! -f famapp.keystore ]; then
             keytool -genkeypair -v -keystore famapp.keystore -alias famapp -keyalg RSA -keysize 2048 -validity 10000 -storepass famapp123 -keypass famapp123 -dname "CN=famApp"
