@@ -338,6 +338,7 @@ function renderAll(){if(!S.me)return;$('myAvatar').innerHTML=avatarHTML(S.me);$(
 $('onlineTxt').style.display=S.set.online?'block':'none';renderChats();renderMoments();renderCalls();renderSettings()}
 function lastMsg(p){let a=S.msgs[p]||[];return a[a.length-1]}
 function preview(m){if(!m)return 'Toca para chatear';
+                    if(m.body&&String(m.body).indexOf('maps.google')>-1)return '📍 Ubicación';
 return{image:'Foto',video:'Vídeo',audio:'Nota de voz',videonote:'Vídeo nota',sticker:m.body,gif:'GIF '+m.body}[m.type]||m.body}
 function pressStart(p){longPressed=false;clearTimeout(pressTimer);
 pressTimer=setTimeout(()=>{longPressed=true;if(navigator.vibrate)navigator.vibrate(40);contactOptions(p)},550)}
@@ -962,7 +963,7 @@ function poner(){
   c.onclick=pantalla;document.body.appendChild(c);
  }
 }
-setInterval(poner,1000);
+window.__pantallaContactos=pantalla;
 })();
 </script><script>
 (function(){
@@ -970,7 +971,7 @@ setInterval(function(){
  var c=document.getElementById('btnContactos');
  if(c){c.style.right='auto';c.style.left='14px';c.style.bottom='86px'}
  var head=document.querySelector('.chathead');
- if(head&&!document.getElementById('btnBorrarChat2')){
+ if(false&&head&&!document.getElementById('btnBorrarChat2')){
   var b=document.createElement('button');
   b.id='btnBorrarChat2';b.textContent='🗑';
   b.style.cssText='background:none;border:none;font-size:21px;padding:6px';
@@ -1012,8 +1013,7 @@ setInterval(function(){
 },700);
 window.newContactOrig=window.newContact;
 window.newContact=function(){
- var c=document.getElementById('btnContactos');
- if(c)c.click();else newContactOrig();
+ if(window.__pantallaContactos)window.__pantallaContactos();else newContactOrig();
 };
 window.pressStart=function(phone){
  longPressed=false;clearTimeout(pressTimer);
@@ -1173,5 +1173,6 @@ setInterval(function(){
   if(n.nodeValue.indexOf('📍 📍')>-1)n.nodeValue=n.nodeValue.replace('📍 📍','📍');
  }
 },400);
+try{var PN=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.PushNotifications;if(PN&&PN.addListener)PN.addListener('pushNotificationActionPerformed',function(e){var n=e.notification||{},d=n.data||{},tel=d.tel||d.telefono||d.deTel,nombre=n.title||d.de||d.nombre;[500,1500,3000,5000].forEach(function(ms){setTimeout(function(){if(tel)openChat(tel);else if(nombre){var c=(S.contacts||[]).filter(function(x){return x.name===nombre})[0];if(c)openChat(c.phone)}},ms)});});}catch(e){}
 })();
    </script></body></html>
