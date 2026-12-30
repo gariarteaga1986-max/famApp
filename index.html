@@ -669,7 +669,7 @@ window.sendTo=function(phone,d){
    var texto=d.type==='call-offer'?'📞 Te está llamando':(d.type==='text'?String(d.body||'').slice(0,180):'Mensaje nuevo');
    fetch(FS+'tokens/'+para).then(function(r){return r.json()}).then(function(j){
     var token=j&&j.fields&&j.fields.token?j.fields.token.stringValue:'';
-    return fetch(AVISOS,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({para:para,token:token,de:S.me.name||'famApp',texto:texto})});
+    return fetch(AVISOS,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({para:para,token:token,de:S.me.name||'famApp',tel:miTel(),tipo:d.type||'',texto:texto})});
    }).catch(function(){});
   }
  }catch(e){}
