@@ -533,7 +533,7 @@ jobs:
               open(p,'w').write(s)
           print('Firebase listo')
           PY
-            - name: Icono notificacion
+      - name: Icono notificacion
         run: |
           mkdir -p android/app/src/main/res/drawable
           cat > android/app/src/main/res/drawable/ic_stat_fam.xml <<'XML'
@@ -546,7 +546,7 @@ jobs:
           open(p,'w').write(s)
           print('icono listo')
           PY
-          - name: Firma fija
+      - name: Firma fija
         run: |
           if [ ! -f famapp.keystore ]; then
             keytool -genkeypair -v -keystore famapp.keystore -alias famapp -keyalg RSA -keysize 2048 -validity 10000 -storepass famapp123 -keypass famapp123 -dname "CN=famApp"
