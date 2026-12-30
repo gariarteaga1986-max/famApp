@@ -603,6 +603,16 @@ jobs:
             if 'xmlns:tools' not in s:s=s.replace('<manifest ','<manifest xmlns:tools="http://schemas.android.com/tools" ',1)
             s=s.replace('</application>','<service android:name="'+mm.group(1)+'" tools:node="remove"/></application>',1)
             print('quitado',mm.group(1))
+          import glob as _g
+          for _mf in _g.glob('node_modules/**/AndroidManifest.xml',recursive=True):
+           _t=open(_mf,errors='ignore').read()
+           if 'MESSAGING_EVENT' in _t:
+            for _n in _re.findall(r'<service[^>]*android:name="([^"]+)"',_t):
+             if _n not in s:
+              if 'xmlns:tools' not in s:s=s.replace('<manifest ','<manifest xmlns:tools="http://schemas.android.com/tools" ',1)
+              s=s.replace('</application>','<service android:name="'+_n+'" tools:node="remove"/></application>',1);print('quitado',_n)
+          for _pm in ['READ_PHONE_STATE','MANAGE_OWN_CALLS']:
+           if _pm not in s:s=s.replace('<application','<uses-permission android:name="android.permission.'+_pm+'"/><application',1);print('permiso',_pm)
           open(p,'w').write(s);print('servicio listo')
           PY
       - name: Firma fija
